@@ -1,0 +1,298 @@
+"use client"
+
+import { useState, type FormEvent } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+
+const API_URL =
+    process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"
+
+type FieldErrors = Partial<
+    Record<"name" | "email" | "password" | "password_confirmation", string>
+>
+
+export default function SignUpPage() {
+    const router = useRouter()
+
+    const [name, setName] = useState("")
+    const [email, setEmail] = useState("")
+    const [password, setPassword] = useState("")
+    const [passwordConfirmation, setPasswordConfirmation] = useState("")
+    const [showPassword, setShowPassword] = useState(false)
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState("")
+    const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+
+    const validate = (): FieldErrors => {
+        const errors: FieldErrors = {}
+
+        if (!name.trim()) errors.name = "Nama harus diisi"
+
+        if (!email.trim()) {
+            errors.email = "Email harus diisi"
+        } else if (!/^\S+@\S+\.\S+$/.test(email)) {
+            errors.email = "Format email tidak valid"
+        }
+
+        if (password.length < 8) {
+            errors.password = "Password minimal 8 karakter"
+        }
+
+        if (passwordConfirmation !== password) {
+            errors.password_confirmation = "Konfirmasi password tidak sama"
+        }
+
+        return errors
+    }
+
+    const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault()
+
+        const errors = validate()
+        setFieldErrors(errors)
+        setError("")
+
+        if (Object.keys(errors).length > 0) return
+
+        setLoading(true)
+
+        try {
+            const response = await fetch(`${API_URL}/api/register`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Accept: "application/json",
+                },
+                body: JSON.stringify({
+                    name,
+                    email,
+                    password,
+                    password_confirmation: passwordConfirmation,
+                }),
+            })
+
+            const result = await response.json().catch(() => null)
+
+            if (!response.ok) {
+                // Laravel validation errors: { errors: { field: [msg] } }
+                if (response.status === 422 && result?.errors) {
+                    const serverErrors: FieldErrors = {}
+
+                    for (const key of [
+                        "name",
+                        "email",
+                        "password",
+                        "password_confirmation",
+                    ] as const) {
+                        if (result.errors[key]?.[0]) {
+                            serverErrors[key] = result.errors[key][0]
+                        }
+                    }
+
+                    setFieldErrors(serverErrors)
+
+                    if (Object.keys(serverErrors).length > 0) return
+                }
+
+                throw new Error(result?.message || "Gagal mendaftar")
+            }
+
+            try {
+                localStorage.setItem("token", result.token)
+            } catch {
+                throw new Error(
+                    "Browser memblokir penyimpanan sesi. Aktifkan penyimpanan lokal lalu coba lagi."
+                )
+            }
+
+            router.push("/")
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Gagal mendaftar. Coba lagi."
+            )
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    const inputClass = (hasError: boolean) =>
+        `w-full rounded-lg border bg-white px-3 py-2 focus:outline-none focus:ring-1 ${
+            hasError
+                ? "border-red-400 focus:border-red-500 focus:ring-red-500"
+                : "border-zinc-300 focus:border-zinc-900 focus:ring-zinc-900"
+        }`
+
+    const labelClass = "mb-1 block text-sm font-medium text-zinc-700"
+    const errorTextClass = "mt-1 text-sm text-red-600"
+
+    return (
+        <div className="font-sans flex min-h-screen w-full items-center justify-center bg-zinc-50 p-6">
+            <div className="w-full max-w-md">
+                <div className="mb-6">
+                    <h1 className="text-4xl font-bold text-zinc-900">
+                        Daftar
+                    </h1>
+                    <p className="mt-2 text-sm text-zinc-500">
+                        Buat akun untuk melihat tabel beban penyulang.
+                    </p>
+                </div>
+
+                <form
+                    onSubmit={handleSubmit}
+                    noValidate
+                    className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm"
+                >
+                    <div className="space-y-4">
+                        <div>
+                            <label htmlFor="name" className={labelClass}>
+                                Nama
+                            </label>
+                            <input
+                                id="name"
+                                type="text"
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                autoComplete="name"
+                                autoFocus
+                                aria-invalid={!!fieldErrors.name}
+                                className={inputClass(!!fieldErrors.name)}
+                            />
+                            {fieldErrors.name && (
+                                <p className={errorTextClass}>
+                                    {fieldErrors.name}
+                                </p>
+                            )}
+                        </div>
+
+                        <div>
+                            <label htmlFor="email" className={labelClass}>
+                                Email
+                            </label>
+                            <input
+                                id="email"
+                                type="email"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                autoComplete="email"
+                                aria-invalid={!!fieldErrors.email}
+                                className={inputClass(!!fieldErrors.email)}
+                            />
+                            {fieldErrors.email && (
+                                <p className={errorTextClass}>
+                                    {fieldErrors.email}
+                                </p>
+                            )}
+                        </div>
+
+                        <div>
+                            <label htmlFor="password" className={labelClass}>
+                                Password
+                            </label>
+
+                            <div className="relative">
+                                <input
+                                    id="password"
+                                    type={showPassword ? "text" : "password"}
+                                    value={password}
+                                    onChange={(e) =>
+                                        setPassword(e.target.value)
+                                    }
+                                    autoComplete="new-password"
+                                    aria-invalid={!!fieldErrors.password}
+                                    className={`${inputClass(
+                                        !!fieldErrors.password
+                                    )} pr-16`}
+                                />
+
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setShowPassword((prev) => !prev)
+                                    }
+                                    aria-label={
+                                        showPassword
+                                            ? "Sembunyikan password"
+                                            : "Tampilkan password"
+                                    }
+                                    className="absolute inset-y-0 right-0 px-3 text-sm font-medium text-zinc-500 hover:text-zinc-900"
+                                >
+                                    {showPassword ? "Sembunyikan" : "Lihat"}
+                                </button>
+                            </div>
+
+                            {fieldErrors.password ? (
+                                <p className={errorTextClass}>
+                                    {fieldErrors.password}
+                                </p>
+                            ) : (
+                                <p className="mt-1 text-xs text-zinc-500">
+                                    Minimal 8 karakter.
+                                </p>
+                            )}
+                        </div>
+
+                        <div>
+                            <label
+                                htmlFor="password_confirmation"
+                                className={labelClass}
+                            >
+                                Konfirmasi Password
+                            </label>
+                            <input
+                                id="password_confirmation"
+                                type={showPassword ? "text" : "password"}
+                                value={passwordConfirmation}
+                                onChange={(e) =>
+                                    setPasswordConfirmation(e.target.value)
+                                }
+                                autoComplete="new-password"
+                                aria-invalid={
+                                    !!fieldErrors.password_confirmation
+                                }
+                                className={inputClass(
+                                    !!fieldErrors.password_confirmation
+                                )}
+                            />
+                            {fieldErrors.password_confirmation && (
+                                <p className={errorTextClass}>
+                                    {fieldErrors.password_confirmation}
+                                </p>
+                            )}
+                        </div>
+
+                        {error && (
+                            <p
+                                role="alert"
+                                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+                            >
+                                {error}
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="mt-5 border-t border-zinc-200 pt-4">
+                        <button
+                            type="submit"
+                            disabled={loading}
+                            className="w-full rounded-lg bg-black px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            {loading ? "Memproses..." : "Daftar"}
+                        </button>
+                    </div>
+                </form>
+
+                <p className="mt-4 text-center text-sm text-zinc-500">
+                    Sudah punya akun?{" "}
+                    <Link
+                        href="/login"
+                        className="font-medium text-zinc-900 underline underline-offset-2 hover:text-zinc-700"
+                    >
+                        Masuk
+                    </Link>
+                </p>
+            </div>
+        </div>
+    )
+}
