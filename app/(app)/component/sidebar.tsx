@@ -48,7 +48,7 @@ export default function SideBar() {
             }
 
             if (!token) {
-                router.replace("/login")
+                router.replace("/auth/login")
                 return
             }
 
@@ -155,7 +155,12 @@ export default function SideBar() {
                         Data pengguna tidak tersedia
                     </p>
                 )}
-
+                <Link
+                    href="/auth/change-password"
+                    className="mt-4 block w-full rounded-lg border border-sky-600 px-3 py-2 text-center text-sm font-medium text-white transition-colors hover:bg-sky-700"
+                >
+                    Ganti Password
+                </Link>
                 <button
                     type="button"
                     onClick={handleLogout}

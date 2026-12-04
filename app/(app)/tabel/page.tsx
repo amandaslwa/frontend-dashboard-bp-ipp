@@ -69,13 +69,13 @@ export default function Tabel() {
     const [data, setData] = useState<Pengukuran[]>([])
     const [garduList, setGarduList] = useState<GarduInduk[]>([])
     const tableScrollRef = useRef<HTMLDivElement>(null)
-    
+
     const [loading, setLoading] = useState(false)
     const [selectedUp3, setSelectedUp3] = useState("")
     const [selectedGardu, setSelectedGardu] = useState("")
     const [selectedTrafo, setSelectedTrafo] = useState("")
     const [selectedPenyulang, setSelectedPenyulang] = useState("")
-    
+
 
 const getToday = () => {
     const today = new Date()
@@ -127,7 +127,13 @@ useEffect(() => {
 
         try {
             const response = await fetch(
-                `http://localhost:8000/api/pengukuran?tanggal=${appliedFilter.selectedDate}`
+              `http://localhost:8000/api/pengukuran?tanggal=${appliedFilter.selectedDate}`,
+              {
+                  headers: {
+                      Accept: "application/json",
+                      Authorization: `Bearer ${localStorage.getItem("token")}`,
+                  },
+              }
             )
 
             if (!response.ok) {
@@ -158,7 +164,7 @@ useEffect(() => {
             )
         ).values()
     )
-    
+
 const filteredGarduList = appliedFilter.selectedUp3
     ? garduList.filter((gardu) =>
         gardu.ulp.some(
@@ -250,7 +256,12 @@ const cocokTanggal =
     })
 
     useEffect(() => {
-    fetch("http://localhost:8000/api/gardu-induk")
+    fetch("http://localhost:8000/api/gardu-induk", {
+        headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+    })
         .then((response) => response.json())
         .then((result) => {
             setGarduList(result)
@@ -286,7 +297,8 @@ const cocokTanggal =
                 {
                     method: "PUT",
                     headers: {
-                        "Content-Type": "application/json",
+                        Accept: "application/json",
+                        Authorization: `Bearer ${localStorage.getItem("token")}`,
                     },
                     body: JSON.stringify({
                         arus: Number(arus),
@@ -338,7 +350,8 @@ const cocokTanggal =
                 {
                     method: "POST",
                     headers: {
-                        "Content-Type": "application/json",
+                        Accept: "application/json",
+                        Authorization: `Bearer ${localStorage.getItem("token")}`,
                     },
                     body: JSON.stringify({
                         penyulang_id: penyulangId,
@@ -441,7 +454,7 @@ useEffect(() => {
             )
         }
     }, [addingCell])
-    
+
     const exportCSV = () => {
         if (filteredData.length === 0) {
             alert("Tidak ada data untuk diexport.")
@@ -814,7 +827,7 @@ const resetFilter = () => {
                     </div>
 
                 {appliedFilter.selectedUp3 ? (
-                    <div 
+                    <div
                         ref={tableScrollRef}
                         className="overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm"
                         onMouseDown={(e) => {

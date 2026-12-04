@@ -43,6 +43,13 @@ export default function LoginPage() {
                 throw new Error(
                     result?.message || "Email atau password salah"
                 )
+          }
+
+            if (result.user?.must_change_password) {
+                router.push(
+                    `/auth/change-password?required=1&email=${encodeURIComponent(email)}`
+                )
+                return
             }
 
             try {
@@ -51,9 +58,9 @@ export default function LoginPage() {
                 throw new Error(
                     "Browser memblokir penyimpanan sesi. Aktifkan penyimpanan lokal lalu coba lagi."
                 )
-            }
+          }
 
-            router.push("/")
+          router.push("/")
         } catch (err) {
             setError(
                 err instanceof Error
@@ -160,12 +167,11 @@ export default function LoginPage() {
                         </button>
                   </div>
                   <p className="mt-4 text-center text-sm text-zinc-500">
-                      Belum punya akun?{" "}
                       <Link
-                          href="/auth/signup"
+                          href="/auth/change-password"
                           className="font-medium text-zinc-900 underline underline-offset-2 hover:text-zinc-700"
                       >
-                          Daftar
+                          Ubah Password
                       </Link>
                   </p>
                 </form>

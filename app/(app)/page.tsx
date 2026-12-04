@@ -1,5 +1,6 @@
 "use client"
 
+import { useToken } from "@/hooks/useToken";
 import { useState, useEffect } from "react";
 import {
     Bar,
@@ -95,7 +96,7 @@ type DashboardResponse = {
         arus_malam: number | string
         mw_malam: number | string
     }[]
-    
+
     rekapUp3: {
         up3_id: number
         nama: string
@@ -169,7 +170,7 @@ export default function Home() {
         selectedPenyulang: "",
     })
 
-    const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(true)
 
 useEffect(() => {
     const fetchData = async () => {
@@ -282,7 +283,12 @@ useEffect(() => {
             `http://localhost:8000/api/dashboard?${params.toString()}`
     }
 
-    const response = await fetch(dashboardUrl)
+    const response = await fetch(dashboardUrl, {
+        headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+    })
 
     if (!response.ok) {
         throw new Error(
@@ -316,7 +322,12 @@ useEffect(() => {
     const fetchGardu = async () => {
         try {
             const response = await fetch(
-                "http://localhost:8000/api/gardu-induk"
+                "http://localhost:8000/api/gardu-induk", {
+                    headers: {
+                        Accept: "application/json",
+                        Authorization: `Bearer ${localStorage.getItem("token")}`,
+                    },
+                }
             )
 
             if (!response.ok) {
@@ -443,7 +454,7 @@ useEffect(() => {
         setStartDate("")
         setEndDate("")
     }
-   
+
       const kapasitasGiChart = Object.values(
         filteredGarduList
             .flatMap((gardu) => gardu.trafo ?? [])
@@ -498,7 +509,7 @@ useEffect(() => {
         dashboardData?.persentaseKapasitasTrafo ?? []
     const rekapUlp = dashboardData?.rekapUlp ?? []
 
-      
+
 const chartUp3List = Array.from(
     new Set(
         [
@@ -858,7 +869,7 @@ const trendMalamChart = trendUp3Chart(trendMalam)
 
                                     <div className="border border-zinc-200 rounded-lg overflow-hidden">
                                         <div className="h-12 bg-zinc-100" />
-                                        
+
                                         {Array.from({ length: 7 }).map((_, index) => (
                                             <div
                                                 key={index}
@@ -880,7 +891,7 @@ const trendMalamChart = trendUp3Chart(trendMalam)
 
                                     <div className="border border-zinc-200 rounded-lg overflow-hidden">
                                         <div className="h-12 bg-zinc-100" />
-                                        
+
                                         {Array.from({ length: 7 }).map((_, index) => (
                                             <div
                                                 key={index}
@@ -1325,7 +1336,7 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                                 </LineChart>
                             </ResponsiveContainer>
                         </div>
-                    </div>   
+                    </div>
 
                     <div className="flex flex-wrap md:col-span-2 gap-x-6 gap-y-2 mb-4">
                         <div className="flex items-center gap-2">
@@ -1345,7 +1356,7 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                                     backgroundColor: up3Colors["Jambi"],
                                 }}
                             />
-                            
+
                             <span className="text-sm text-zinc-700">Jambi</span>
                         </div>
                         <div className="flex items-center gap-2">
@@ -1455,7 +1466,7 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                             )}
                         </div>
                     </div>
-                    
+
                     <div className="bg-white border border-zinc-200 md:col-span-1 rounded-xl p-5">
                         <h2 className="text-lg font-semibold mb-4">
                             Beban Rata-rata Siang
@@ -1561,7 +1572,7 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                                 </ResponsiveContainer>
                             )}
                         </div>
-                    </div>   
+                    </div>
 
                     <div className="bg-white border border-zinc-200 md:col-span-1 rounded-xl p-5">
                         <h2 className="text-lg font-semibold mb-4">
@@ -1600,7 +1611,7 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                                 </tbody>
                             </table>
                         </div>
-                    </div>                
+                    </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -1777,7 +1788,7 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                             </div>
                         </div>
                     </div>
-                    
+
 
                     <div className="md:col-span-2 bg-white border border-zinc-200 rounded-xl p-5">
                         <h3 className="text-lg font-semibold text-zinc-900 mb-4">
