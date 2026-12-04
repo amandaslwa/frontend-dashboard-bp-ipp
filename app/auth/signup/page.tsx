@@ -286,7 +286,7 @@ export default function SignUpPage() {
                 <p className="mt-4 text-center text-sm text-zinc-500">
                     Sudah punya akun?{" "}
                     <Link
-                        href="/login"
+                        href="/auth/login"
                         className="font-medium text-zinc-900 underline underline-offset-2 hover:text-zinc-700"
                     >
                         Masuk
