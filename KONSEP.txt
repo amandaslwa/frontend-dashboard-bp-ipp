@@ -1,0 +1,58 @@
+KONSEP
+
+%trafo
+PENYULANG A ─┐
+PENYULANG B ─┼──→ TOTAL BEBAN TRAFO ──→ cari MAX all time
+PENYULANG C ─┤
+PENYULANG D ─┘
+                         ↓
+                  BEBAN TERTINGGI TRAFO
+                         ↓
+                  dibanding kapasitas
+                         ↓
+                    % TRAFO
+
+
+tren beban harian
+Penyulang 1 → cari peak siang 23 Nov → 5,20 MW
+Penyulang 2 → cari peak siang 23 Nov → 7,10 MW
+Penyulang 3 → cari peak siang 23 Nov → 3,80 MW
+...
+Penyulang 500 → cari peak siang 23 Nov → 4,50 MW
+
+lalu
+5,20 + 7,10 + 3,80 + ... + 4,50
+                  ↓
+          TOTAL BP SIANG
+          23 NOVEMBER
+begitupun malam
+
+table penyulang
+SELURUH DATA PENYULANG
+        ↓
+   ambil ARUS (A)
+        ↓
+ ┌──────┴──────┐
+ ↓             ↓
+SIANG         MALAM
+ ↓             ↓
+cari MAX      cari MAX
+all time      all time
+ ↓             ↓
+BP SIANG      BP MALAM
+   (A)           (A)
+
+
+buat tambahan input pengukuran
+1. kasih warning kalo kira2 datanya anomaly misal dicek dari rata2 sebulan terakhir 
+
+
+
+
+ANOMALI
+TD-1 GI Sarolangun — 30 MVA → 196.05 MW 🚨 > proses olah data & import
+TD-1 GI Muara Tebo — 60 MVA → 169.08 MW 🚨
+TD-2 GI Tanjung Api Api — 30 MVA → 162.97 MW 🚨
+TD-3 GI Aur Duri — 60 MVA → 154.74 MW 🚨
+TD-3 GI Simpang Tiga — 60 MVA → 151.97 MW 🚨
+TD-3 GI Bukit Siguntang — 30 MVA → 118.00 MW 🚨
