@@ -195,235 +195,182 @@ export default function Home() {
 
   const [loading, setLoading] = useState(true)
 
-useEffect(() => {
+  useEffect(() => {
     const fetchData = async () => {
-        try {
-            setLoading(true)
+      try {
+        setLoading(true)
 
-            const params = new URLSearchParams()
+        const params = new URLSearchParams()
 
-            // =========================
-            // FILTER MASTER
-            // =========================
+        // =========================
+        // FILTER MASTER
+        // =========================
 
-            if (
-                appliedFilter.modePeriode === "1bulanterakhir" &&
-                (!appliedFilter.startDate || !appliedFilter.endDate)
-            ) {
-                return
-            }
-
-            if (appliedFilter.selectedProvinsi !== "semua") {
-                params.set(
-                    "provinsi_id",
-                    appliedFilter.selectedProvinsi
-                )
-            }
-
-            if (appliedFilter.selectedUp3 !== "semua") {
-                params.set(
-                    "up3_id",
-                    appliedFilter.selectedUp3
-                )
-            }
-
-            if (appliedFilter.selectedGardu) {
-                params.set(
-                    "gardu_induk_id",
-                    appliedFilter.selectedGardu
-                )
-            }
-
-            if (appliedFilter.selectedTrafo) {
-                params.set(
-                    "trafo_id",
-                    appliedFilter.selectedTrafo
-                )
-            }
-
-            if (appliedFilter.selectedPenyulang) {
-                params.set(
-                    "penyulang_id",
-                    appliedFilter.selectedPenyulang
-                )
-            }
-
-            // =========================
-            // FILTER TANGGAL
-            // =========================
-
-            if (
-                appliedFilter.modePeriode === "harian" &&
-                appliedFilter.startDate
-            ) {
-                params.set(
-                    "tanggal_mulai",
-                    appliedFilter.startDate
-                )
-
-                params.set(
-                    "tanggal_selesai",
-                    appliedFilter.startDate
-                )
-            }
-
-            if (
-                appliedFilter.modePeriode === "bulanan" &&
-                appliedFilter.startDate
-            ) {
-                const tahunBulan =
-                    appliedFilter.startDate.slice(0, 7)
-
-                const [tahun, bulan] =
-                    tahunBulan.split("-").map(Number)
-
-                const tanggalAwal =
-                    `${tahun}-${String(bulan).padStart(2, "0")}-01`
-
-                const jumlahHari =
-                    new Date(tahun, bulan, 0).getDate()
-
-                const tanggalAkhir =
-                    `${tahun}-${String(bulan).padStart(2, "0")}-${String(jumlahHari).padStart(2, "0")}`
-
-                params.set(
-                    "tanggal_mulai",
-                    tanggalAwal
-                )
-
-                params.set(
-                    "tanggal_selesai",
-                    tanggalAkhir
-                )
-            }
-
-            if (
-                appliedFilter.modePeriode === "rentang"
-            ) {
-                if (appliedFilter.startDate) {
-                    params.set(
-                        "tanggal_mulai",
-                        appliedFilter.startDate
-                    )
-                }
-
-                if (appliedFilter.endDate) {
-                    params.set(
-                        "tanggal_selesai",
-                        appliedFilter.endDate
-                    )
-                }
-            }
-
-            if (
-                appliedFilter.modePeriode === "1bulanterakhir" &&
-                appliedFilter.startDate &&
-                appliedFilter.endDate
-            ) {
-                params.set(
-                    "tanggal_mulai",
-                    appliedFilter.startDate
-                )
-
-                params.set(
-                    "tanggal_selesai",
-                    appliedFilter.endDate
-                )
-            }
-
-            // =========================
-            // API RINGKASAN
-            // =========================
-
-            const dashboardUrl =
-                `http://localhost:8000/api/dashboard/ringkasan?${params.toString()}`
-
-            console.log(
-                "Dashboard API:",
-                dashboardUrl
-            )
-
-            const response = await fetch(
-                dashboardUrl
-            )
-
-            if (!response.ok) {
-                throw new Error(
-                    `Gagal mengambil data dashboard: HTTP ${response.status}`
-                )
-            }
-
-            const dashboard =
-                await response.json()
-
-            setDashboardData(dashboard)
-
-        } catch (error) {
-            console.error(
-                "Gagal mengambil data:",
-                error
-            )
-
-        } finally {
-            setLoading(false)
+        if (
+          appliedFilter.modePeriode === "1bulanterakhir" &&
+          (!appliedFilter.startDate || !appliedFilter.endDate)
+        ) {
+          return
         }
+
+        if (appliedFilter.selectedProvinsi !== "semua") {
+          params.set(
+            "provinsi_id",
+            appliedFilter.selectedProvinsi
+          )
+        }
+
+        if (appliedFilter.selectedUp3 !== "semua") {
+          params.set(
+            "up3_id",
+            appliedFilter.selectedUp3
+          )
+        }
+
+        if (appliedFilter.selectedGardu) {
+          params.set(
+            "gardu_induk_id",
+            appliedFilter.selectedGardu
+          )
+        }
+
+        if (appliedFilter.selectedTrafo) {
+          params.set(
+            "trafo_id",
+            appliedFilter.selectedTrafo
+          )
+        }
+
+        if (appliedFilter.selectedPenyulang) {
+          params.set(
+            "penyulang_id",
+            appliedFilter.selectedPenyulang
+          )
+        }
+
+        // =========================
+        // FILTER TANGGAL
+        // =========================
+
+        if (
+          appliedFilter.modePeriode === "harian" &&
+          appliedFilter.startDate
+        ) {
+          params.set(
+            "tanggal_mulai",
+            appliedFilter.startDate
+          )
+
+          params.set(
+            "tanggal_selesai",
+            appliedFilter.startDate
+          )
+        }
+
+        if (
+          appliedFilter.modePeriode === "bulanan" &&
+          appliedFilter.startDate
+        ) {
+          const tahunBulan =
+            appliedFilter.startDate.slice(0, 7)
+
+          const [tahun, bulan] =
+            tahunBulan.split("-").map(Number)
+
+          const tanggalAwal =
+            `${tahun}-${String(bulan).padStart(2, "0")}-01`
+
+          const jumlahHari =
+            new Date(tahun, bulan, 0).getDate()
+
+          const tanggalAkhir =
+            `${tahun}-${String(bulan).padStart(2, "0")}-${String(jumlahHari).padStart(2, "0")}`
+
+          params.set(
+            "tanggal_mulai",
+            tanggalAwal
+          )
+
+          params.set(
+            "tanggal_selesai",
+            tanggalAkhir
+          )
+        }
+
+        if (
+          appliedFilter.modePeriode === "rentang"
+        ) {
+          if (appliedFilter.startDate) {
+            params.set(
+              "tanggal_mulai",
+              appliedFilter.startDate
+            )
+          }
+
+          if (appliedFilter.endDate) {
+            params.set(
+              "tanggal_selesai",
+              appliedFilter.endDate
+            )
+          }
+        }
+
+        if (
+          appliedFilter.modePeriode === "1bulanterakhir" &&
+          appliedFilter.startDate &&
+          appliedFilter.endDate
+        ) {
+          params.set(
+            "tanggal_mulai",
+            appliedFilter.startDate
+          )
+
+          params.set(
+            "tanggal_selesai",
+            appliedFilter.endDate
+          )
+        }
+
+        // =========================
+        // API RINGKASAN
+        // =========================
+
+        const dashboardUrl =
+          `http://localhost:8000/api/dashboard/ringkasan?${params.toString()}`
+
+        console.log(
+          "Dashboard API:",
+          dashboardUrl
+        )
+
+        const response = await fetch(
+          dashboardUrl
+        )
+
+        if (!response.ok) {
+          throw new Error(
+            `Gagal mengambil data dashboard: HTTP ${response.status}`
+          )
+        }
+
+        const dashboard =
+          await response.json()
+
+        setDashboardData(dashboard)
+
+      } catch (error) {
+        console.error(
+          "Gagal mengambil data:",
+          error
+        )
+
+      } finally {
+        setLoading(false)
+      }
     }
 
     fetchData()
-
-    if (appliedFilter.selectedGardu) {
-        params.set("gardu_induk_id", appliedFilter.selectedGardu)
-    }
-
-    if (appliedFilter.selectedTrafo) {
-        params.set("trafo_id", appliedFilter.selectedTrafo)
-    }
-
-    if (appliedFilter.selectedPenyulang) {
-        params.set("penyulang_id", appliedFilter.selectedPenyulang)
-    }
-
-    dashboardUrl =
-        `http://localhost:8000/api/dashboard/ringkasan?${params.toString()}`
-    } else {
-        dashboardUrl =
-            `http://localhost:8000/api/dashboard?${params.toString()}`
-    }
-
-    const response = await fetch(dashboardUrl, {
-        headers: {
-            Accept: "application/json",
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-    })
-
-    if (!response.ok) {
-        throw new Error(
-            `Gagal mengambil data dashboard: HTTP ${response.status}`
-        )
-    }
-
-    const dashboard = await response.json()
-
-    setDashboardData(dashboard)
-    } catch (error) {
-        console.error(
-            "Gagal mengambil data:",
-            error
-        )
-
-        setDashboardData(null)
-
-    } finally {
-        setLoading(false)
-    }
-}
-
-fetchData()
-
-}, [
-    appliedFilter
-])
+  }, [appliedFilter])
 
 useEffect(() => {
     const fetchGardu = async () => {
@@ -575,7 +522,7 @@ const resetFilter = () => {
         selectedPenyulang: "",
     })
 }
-   
+
       const kapasitasGiChart = Object.values(
         filteredGarduList
             .flatMap((gardu) => gardu.trafo ?? [])

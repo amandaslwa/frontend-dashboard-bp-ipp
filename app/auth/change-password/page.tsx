@@ -150,7 +150,7 @@ function ChangePasswordForm() {
 
                 <div className="mt-5 border-t border-zinc-200 pt-4">
                     <Link
-                        href="/login"
+                        href="/auth/login"
                         className="block w-full rounded-lg bg-black px-4 py-2 text-center text-sm font-medium text-white transition hover:bg-zinc-800"
                     >
                         Masuk sekarang
@@ -320,7 +320,7 @@ export default function ChangePasswordPage() {
 
                 <p className="mt-4 text-center text-sm text-zinc-500">
                     <Link
-                        href="/login"
+                        href="/auth/login"
                         className="font-medium text-zinc-900 underline underline-offset-2 hover:text-zinc-700"
                     >
                         Kembali ke halaman masuk
