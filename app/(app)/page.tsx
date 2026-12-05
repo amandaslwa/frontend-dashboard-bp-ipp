@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, startTransition } from "react";
 import {
     Bar,
     BarChart,
@@ -135,7 +135,7 @@ type DashboardResponse = {
 
     rekapUlp: {
         ulp_id: number
-        nama: string
+        ulp_nama: string
         arusSiang: number | string
         bebanSiang: number | string
         arusMalam: number | string
@@ -154,12 +154,36 @@ export default function Home() {
     const [selectedTrafo, setSelectedTrafo] = useState("")
     const [selectedPenyulang, setSelectedPenyulang] = useState("")
 
+    const getDefaultDateRange = () => {
+        const today = new Date()
+
+        const endDate = `${today.getFullYear()}-${String(
+            today.getMonth() + 1
+        ).padStart(2, "0")}-${String(
+            today.getDate()
+        ).padStart(2, "0")}`
+
+        const start = new Date(today)
+        start.setMonth(start.getMonth() - 1)
+
+        const startDate = `${start.getFullYear()}-${String(
+            start.getMonth() + 1
+        ).padStart(2, "0")}-${String(
+            start.getDate()
+        ).padStart(2, "0")}`
+
+        return {
+            startDate,
+            endDate,
+        }
+    }
+
     const [startDate, setStartDate] = useState("")
     const [endDate, setEndDate] = useState("")
-    const [modePeriode, setModePeriode] = useState("semua")
+    const [modePeriode, setModePeriode] = useState("1bulanterakhir")
 
     const [appliedFilter, setAppliedFilter] = useState({
-        modePeriode: "semua",
+        modePeriode: "1bulanterakhir",
         startDate: "",
         endDate: "",
         selectedProvinsi: "semua",
@@ -173,95 +197,179 @@ export default function Home() {
 
 useEffect(() => {
     const fetchData = async () => {
-    try {
-        setLoading(true)
+        try {
+            setLoading(true)
 
-        const params = new URLSearchParams()
+            const params = new URLSearchParams()
 
-        params.set(
-            "mode",
-            appliedFilter.modePeriode
-        )
+            // =========================
+            // FILTER MASTER
+            // =========================
 
-        params.set(
-            "provinsi",
-            appliedFilter.selectedProvinsi
-        )
+            if (
+                appliedFilter.modePeriode === "1bulanterakhir" &&
+                (!appliedFilter.startDate || !appliedFilter.endDate)
+            ) {
+                return
+            }
 
-        params.set(
-            "up3",
-            appliedFilter.selectedUp3
-        )
-
-        if (appliedFilter.selectedGardu !== "") {
-            params.set(
-                "gardu",
-                appliedFilter.selectedGardu
-            )
-        }
-
-        if (appliedFilter.selectedTrafo !== "") {
-            params.set(
-                "trafo",
-                appliedFilter.selectedTrafo
-            )
-        }
-
-        if (appliedFilter.selectedPenyulang !== "") {
-            params.set(
-                "penyulang",
-                appliedFilter.selectedPenyulang
-            )
-        }
-
-        if (
-            appliedFilter.modePeriode === "harian" &&
-            appliedFilter.startDate
-        ) {
-            params.set(
-                "tanggal",
-                appliedFilter.startDate
-            )
-        }
-
-        if (
-            appliedFilter.modePeriode === "bulanan" &&
-            appliedFilter.startDate
-        ) {
-            params.set(
-                "bulan",
-                appliedFilter.startDate.slice(0, 7)
-            )
-        }
-
-        if (appliedFilter.modePeriode === "rentang") {
-            if (appliedFilter.startDate) {
+            if (appliedFilter.selectedProvinsi !== "semua") {
                 params.set(
-                    "start_date",
+                    "provinsi_id",
+                    appliedFilter.selectedProvinsi
+                )
+            }
+
+            if (appliedFilter.selectedUp3 !== "semua") {
+                params.set(
+                    "up3_id",
+                    appliedFilter.selectedUp3
+                )
+            }
+
+            if (appliedFilter.selectedGardu) {
+                params.set(
+                    "gardu_induk_id",
+                    appliedFilter.selectedGardu
+                )
+            }
+
+            if (appliedFilter.selectedTrafo) {
+                params.set(
+                    "trafo_id",
+                    appliedFilter.selectedTrafo
+                )
+            }
+
+            if (appliedFilter.selectedPenyulang) {
+                params.set(
+                    "penyulang_id",
+                    appliedFilter.selectedPenyulang
+                )
+            }
+
+            // =========================
+            // FILTER TANGGAL
+            // =========================
+
+            if (
+                appliedFilter.modePeriode === "harian" &&
+                appliedFilter.startDate
+            ) {
+                params.set(
+                    "tanggal_mulai",
+                    appliedFilter.startDate
+                )
+
+                params.set(
+                    "tanggal_selesai",
                     appliedFilter.startDate
                 )
             }
 
-            if (appliedFilter.endDate) {
+            if (
+                appliedFilter.modePeriode === "bulanan" &&
+                appliedFilter.startDate
+            ) {
+                const tahunBulan =
+                    appliedFilter.startDate.slice(0, 7)
+
+                const [tahun, bulan] =
+                    tahunBulan.split("-").map(Number)
+
+                const tanggalAwal =
+                    `${tahun}-${String(bulan).padStart(2, "0")}-01`
+
+                const jumlahHari =
+                    new Date(tahun, bulan, 0).getDate()
+
+                const tanggalAkhir =
+                    `${tahun}-${String(bulan).padStart(2, "0")}-${String(jumlahHari).padStart(2, "0")}`
+
                 params.set(
-                    "end_date",
+                    "tanggal_mulai",
+                    tanggalAwal
+                )
+
+                params.set(
+                    "tanggal_selesai",
+                    tanggalAkhir
+                )
+            }
+
+            if (
+                appliedFilter.modePeriode === "rentang"
+            ) {
+                if (appliedFilter.startDate) {
+                    params.set(
+                        "tanggal_mulai",
+                        appliedFilter.startDate
+                    )
+                }
+
+                if (appliedFilter.endDate) {
+                    params.set(
+                        "tanggal_selesai",
+                        appliedFilter.endDate
+                    )
+                }
+            }
+
+            if (
+                appliedFilter.modePeriode === "1bulanterakhir" &&
+                appliedFilter.startDate &&
+                appliedFilter.endDate
+            ) {
+                params.set(
+                    "tanggal_mulai",
+                    appliedFilter.startDate
+                )
+
+                params.set(
+                    "tanggal_selesai",
                     appliedFilter.endDate
                 )
             }
+
+            // =========================
+            // API RINGKASAN
+            // =========================
+
+            const dashboardUrl =
+                `http://localhost:8000/api/dashboard/ringkasan?${params.toString()}`
+
+            console.log(
+                "Dashboard API:",
+                dashboardUrl
+            )
+
+            const response = await fetch(
+                dashboardUrl
+            )
+
+            if (!response.ok) {
+                throw new Error(
+                    `Gagal mengambil data dashboard: HTTP ${response.status}`
+                )
+            }
+
+            const dashboard =
+                await response.json()
+
+            setDashboardData(dashboard)
+
+        } catch (error) {
+            console.error(
+                "Gagal mengambil data:",
+                error
+            )
+
+        } finally {
+            setLoading(false)
         }
-
-    let dashboardUrl
-
-    if (appliedFilter.modePeriode === "semua") {
-    const params = new URLSearchParams()
-
-    if (appliedFilter.selectedProvinsi !== "semua") {
-        params.set("provinsi_id", appliedFilter.selectedProvinsi)
     }
 
-    if (appliedFilter.selectedUp3 !== "semua") {
-        params.set("up3_id", appliedFilter.selectedUp3)
-    }
+    fetchData()
 
     if (appliedFilter.selectedGardu) {
         params.set("gardu_induk_id", appliedFilter.selectedGardu)
@@ -421,8 +529,8 @@ useEffect(() => {
         "Bengkulu": "#ec4899",
         "Ogan Ilir": "#f97316",
         "Lahat": "#3b82f6",
-        "Muara Bungo": "#14b8a6",
-        "Lubuk Linggau": "#facc15",
+        "Bungo": "#14b8a6",
+        "Linggau": "#facc15",
     }
 
     const trenHarianColors: Record<string, string> = {
@@ -443,17 +551,31 @@ useEffect(() => {
     })
 }
 
-    const resetFilter = () => {
-        setSelectedProvinsi("semua")
-        setSelectedUp3("semua")
-        setSelectedGardu("")
-        setSelectedTrafo("")
-        setSelectedPenyulang("")
-        setModePeriode("semua")
-        setStartDate("")
-        setEndDate("")
-    }
+const resetFilter = () => {
+    const { startDate, endDate } = getDefaultDateRange()
 
+    setSelectedProvinsi("semua")
+    setSelectedUp3("semua")
+    setSelectedGardu("")
+    setSelectedTrafo("")
+    setSelectedPenyulang("")
+
+    setModePeriode("1bulanterakhir")
+    setStartDate(startDate)
+    setEndDate(endDate)
+
+    setAppliedFilter({
+        modePeriode: "1bulanterakhir",
+        startDate,
+        endDate,
+        selectedProvinsi: "semua",
+        selectedUp3: "semua",
+        selectedGardu: "",
+        selectedTrafo: "",
+        selectedPenyulang: "",
+    })
+}
+   
       const kapasitasGiChart = Object.values(
         filteredGarduList
             .flatMap((gardu) => gardu.trafo ?? [])
@@ -514,46 +636,35 @@ const chartUp3List = Array.from(
         [
             ...trendSiang,
             ...trendMalam,
-            ...trendHarian,
         ].flatMap((item) =>
             Object.keys(item).filter(
-                (key) =>
-                    key !== "tanggal" &&
-                    key !== "jam"
+                (key) => key !== "tanggal" && key !== "jam"
             )
         )
     )
 )
 
+const getTanggalTick = (value: string) => {
+    if (!value) return ""
 
-    const top10Trafo = [...rekapTrafo]
-        .sort(
-            (a, b) =>
-                Number(b.persentase) - Number(a.persentase)
-        )
-        .slice(0, 10)
+    const date = new Date(value)
 
-    const top10Penyulang = [...rekapPenyulang]
-        .sort(
-            (a, b) =>
-                Math.max(
-                    Number(b.bebanSiang),
-                    Number(b.bebanMalam)
-                ) -
-                Math.max(
-                    Number(a.bebanSiang),
-                    Number(a.bebanMalam)
-                )
-        )
-        .slice(0, 10)
+    if (isNaN(date.getTime())) return value
 
-const formatChartXAxis = (value: string) => {
-    if (!value) {
-        return ""
+    const tanggal = date.getDate()
+
+    // Hanya tampilkan label setiap tanggal kelipatan 5
+    if (tanggal % 5 === 0) {
+        return formatChartXAxis(value)
     }
 
-    // HARIAN → jam
-    if (modePeriode === "harian") {
+    return ""
+}
+
+const formatChartXAxis = (value: string) => {
+    if (!value) return ""
+
+    if (appliedFilter.modePeriode === "harian") {
         if (value.includes(" ")) {
             const waktu = value.split(" ")[1]
 
@@ -565,24 +676,13 @@ const formatChartXAxis = (value: string) => {
         return value
     }
 
-    // SEMUA DATA → bulan
-    if (appliedFilter.modePeriode === "semua") {
-        const date = new Date(value)
-
-        if (!isNaN(date.getTime())) {
-            return date.toLocaleDateString("id-ID", {
-                month: "short",
-            })
-        }
-
-        return value
-    }
-
-    // BULANAN / RENTANG → tanggal
     const date = new Date(value)
 
     if (!isNaN(date.getTime())) {
-        return String(date.getDate())
+        return date.toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "short",
+        })
     }
 
     return value
@@ -601,153 +701,60 @@ const formatChartTooltipLabel = (value: React.ReactNode) => {
         return `Jam ${text}`
     }
 
-    if (appliedFilter.modePeriode === "semua") {
-        const date = new Date(text)
-
-        if (!isNaN(date.getTime())) {
-            return date.toLocaleDateString("id-ID", {
-                month: "long",
-                year: "numeric",
-            })
-        }
-
-        return text
-    }
-
     const date = new Date(text)
 
     if (!isNaN(date.getTime())) {
-        return `Tanggal ${date.getDate()} ${date.toLocaleDateString("id-ID", {
-            month: "short",
+        return `Tanggal ${date.toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
         })}`
     }
 
     return `Tanggal ${text}`
 }
 
-const trendHarianChart = (() => {
-    if (appliedFilter.modePeriode !== "semua") {
-        return trendHarian
-    }
-
-    const grouped: Record<
-        string,
-        {
-            tanggal: string
-            siang: number | null
-            malam: number | null
-        }
-    > = {}
-
-    trendHarian.forEach((item) => {
-        const tanggal = String(item.tanggal)
-
-        const date = new Date(tanggal)
-
-        if (isNaN(date.getTime())) {
-            return
-        }
-
-        const key = `${date.getFullYear()}-${date.getMonth()}`
-
-        if (!grouped[key]) {
-            grouped[key] = {
-                tanggal: tanggal,
-                siang: null,
-                malam: null,
-            }
-        }
-
-        const siang = Number(item.siang)
-        const malam = Number(item.malam)
-
-        // Ambil puncak siang dalam bulan tersebut
-        if (
-            !isNaN(siang) &&
-            (
-                grouped[key].siang === null ||
-                siang > grouped[key].siang
-            )
-        ) {
-            grouped[key].siang = siang
-        }
-
-        // Ambil puncak malam dalam bulan tersebut
-        if (
-            !isNaN(malam) &&
-            (
-                grouped[key].malam === null ||
-                malam > grouped[key].malam
-            )
-        ) {
-            grouped[key].malam = malam
-        }
-    })
-
-    return Object.values(grouped).sort(
-        (a, b) =>
-            new Date(a.tanggal).getTime() -
-            new Date(b.tanggal).getTime()
-    )
-})()
+const trendHarianChart = trendHarian
 
 const trendUp3Chart = (
     data: Record<string, string | number | null>[]
 ) => {
-    if (appliedFilter.modePeriode !== "semua") {
-        return data
-    }
-
-    const grouped: Record<
-        string,
-        Record<string, string | number | null>
-    > = {}
-
-    data.forEach((item) => {
-        const tanggal = String(item.tanggal)
-
-        const date = new Date(tanggal)
-
-        if (isNaN(date.getTime())) {
-            return
-        }
-
-        const key = `${date.getFullYear()}-${date.getMonth()}`
-
-        if (!grouped[key]) {
-            grouped[key] = {
-                tanggal,
-            }
-        }
-
-        Object.keys(item).forEach((field) => {
-            if (field === "tanggal") return
-
-            const value = Number(item[field])
-
-            if (isNaN(value)) return
-
-            const existing = grouped[key][field]
-
-            if (
-                existing === undefined ||
-                existing === null ||
-                value > Number(existing)
-            ) {
-                grouped[key][field] = value
-            }
-        })
-    })
-
-    return Object.values(grouped).sort(
-        (a, b) =>
-            new Date(String(a.tanggal)).getTime() -
-            new Date(String(b.tanggal)).getTime()
-    )
+    return data
 }
 
 const trendSiangChart = trendUp3Chart(trendSiang)
 const trendMalamChart = trendUp3Chart(trendMalam)
+
+const allTrafo = [...rekapTrafo].sort(
+    (a, b) => Number(b.persentase) - Number(a.persentase)
+)
+
+const allPenyulang = [...rekapPenyulang].sort(
+    (a, b) =>
+        Math.max(Number(b.bebanSiang), Number(b.bebanMalam)) -
+        Math.max(Number(a.bebanSiang), Number(a.bebanMalam))
+)
+
+const allUlp = [...rekapUlp].sort(
+    (a, b) => Number(b.bebanSiang) - Number(a.bebanSiang)
+)
+
+
+useEffect(() => {
+    const { startDate, endDate } = getDefaultDateRange()
+
+    startTransition(() => {
+        setStartDate(startDate)
+        setEndDate(endDate)
+
+        setAppliedFilter((prev) => ({
+            ...prev,
+            modePeriode: "1bulanterakhir",
+            startDate,
+            endDate,
+        }))
+    })
+}, [])
 
     if (loading) {
         return (
@@ -1082,7 +1089,7 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                             }}
                             className="w-full rounded-lg border border-zinc-300 px-3 py-2 bg-white"
                         >
-                            <option value="semua">Semua Data</option>
+                            <option value="1bulanterakhir">1 Bulan Terakhir</option>
                             <option value="harian">Harian</option>
                             <option value="bulanan">Bulanan</option>
                             <option value="rentang">Rentang tanggal</option>
@@ -1282,7 +1289,7 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                         </h2>
 
                         <p className="text-sm text-zinc-500 mb-5">
-                            Beban puncak harian berdasarkan UP3
+                            Beban puncak harian siang dan malam
                         </p>
 
                         <div className="h-[350px]">
@@ -1300,7 +1307,9 @@ const trendMalamChart = trendUp3Chart(trendMalam)
 
                                     <XAxis
                                         dataKey="tanggal"
-                                        tickFormatter={formatChartXAxis}
+                                        type="category"
+                                        interval={0}
+                                        tickFormatter={getTanggalTick}
                                     />
 
                                                                         <YAxis unit=" MW" />
@@ -1392,20 +1401,20 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                             <span
                                 className="w-3 h-3 rounded-sm"
                                 style={{
-                                    backgroundColor: up3Colors["Muara Bungo"],
+                                    backgroundColor: up3Colors["Bungo"],
                                 }}
                             />
-                            <span className="text-sm text-zinc-700">Muara Bungo</span>
+                            <span className="text-sm text-zinc-700">Bungo (Muara Bungo)</span>
                         </div>
 
                         <div className="flex items-center gap-2">
                             <span
                                 className="w-3 h-3 rounded-sm"
                                 style={{
-                                    backgroundColor: up3Colors["Lubuk Linggau"],
+                                    backgroundColor: up3Colors["Linggau"],
                                 }}
                             />
-                            <span className="text-sm text-zinc-700">Lubuk Linggau</span>
+                            <span className="text-sm text-zinc-700">Linggau (Lubuk Linggau)</span>
                         </div>
                     </div>
 
@@ -1435,7 +1444,9 @@ const trendMalamChart = trendUp3Chart(trendMalam)
 
                                         <XAxis
                                             dataKey="tanggal"
-                                            tickFormatter={formatChartXAxis}
+                                            type="category"
+                                            interval={0}
+                                            tickFormatter={getTanggalTick}
                                         />
 
                                         <YAxis unit=" MW" />
@@ -1536,7 +1547,9 @@ const trendMalamChart = trendUp3Chart(trendMalam)
 
                                         <XAxis
                                         dataKey="tanggal"
-                                        tickFormatter={formatChartXAxis}
+                                        type="category"
+                                        interval={0}
+                                        tickFormatter={getTanggalTick}
                                     />
 
                                         <YAxis unit=" MW" />
@@ -1546,13 +1559,7 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                                                 `${Number(value).toFixed(2)} MW`,
                                                 name,
                                             ]}
-                                            labelFormatter={(label) => {
-                                                if (modePeriode === "harian") {
-                                                    return `Jam ${label}`
-                                                }
-
-                                                return `Tanggal ${label}`
-                                            }}
+                                            labelFormatter={formatChartTooltipLabel}
                                         />
 
                                         {chartUp3List.map((up3) => (
@@ -1619,7 +1626,7 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                             Gardu Induk
                         </h3>
 
-                        <div className="overflow-hidden rounded-lg border border-zinc-200">
+                        <div className="overflow-x-auto max-h-[600px] overflow-y-auto rounded-lg border border-zinc-200">
                             <table className="w-full">
                                 <thead>
                                     <tr className="bg-zinc-100">
@@ -1646,7 +1653,7 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                                 </thead>
 
                     <tbody>
-                        {top10Trafo.length === 0 ? (
+                        {allTrafo.length === 0 ? (
                             <tr>
                                 <td
                                     colSpan={6}
@@ -1656,7 +1663,7 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                                 </td>
                             </tr>
                         ) : (
-                            top10Trafo.map((item, index) => (
+                            allTrafo.map((item, index) => (
                                 <tr
                                     key={`${item.trafo_id}-${index}`}
                                     className="border-t border-zinc-200"
@@ -1728,7 +1735,6 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                                                     `${value} TD`,
                                                     "Jumlah",
                                                 ]}
-                                                labelFormatter={formatChartTooltipLabel}
                                             />
 
                                             <Bar
@@ -1794,7 +1800,7 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                             Penyulang
                         </h3>
 
-                        <div className="overflow-x-auto rounded-lg border border-zinc-200">
+                        <div className="overflow-x-auto max-h-[600px] overflow-y-auto rounded-lg border border-zinc-200">
                             <table className="w-full min-w-[850px]">
                                 <thead>
                                     <tr className="bg-zinc-100">
@@ -1811,17 +1817,17 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                                         </th>
 
                                         <th className="text-right px-4 py-3 text-sm font-semibold text-zinc-700">
-                                            BP Siang
+                                            BP Siang (A)
                                         </th>
 
                                         <th className="text-right px-4 py-3 text-sm font-semibold text-zinc-700">
-                                            BP Malam
+                                            BP Malam (A)
                                         </th>
                                     </tr>
                                 </thead>
 
                                 <tbody>
-                                    {top10Penyulang.length === 0 ? (
+                                    {allPenyulang.length === 0 ? (
                                         <tr>
                                             <td
                                                 colSpan={5}
@@ -1831,7 +1837,7 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                                             </td>
                                         </tr>
                                     ) : (
-                                        top10Penyulang.map((item, index) => (
+                                        allPenyulang.map((item, index) => (
                                             <tr
                                                 key={`${item.penyulang_id}-${index}`}
                                                 className="border-t border-zinc-200"
@@ -1849,11 +1855,11 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                                                 </td>
 
                                                 <td className="px-4 py-3 text-sm text-right text-zinc-700">
-                                                    {Number(item.bebanSiang).toFixed(2)} MW
+                                                    {Number(item.bebanSiang).toFixed(2)}
                                                 </td>
 
                                                 <td className="px-4 py-3 text-sm text-right text-zinc-700">
-                                                    {Number(item.bebanMalam).toFixed(2)} MW
+                                                    {Number(item.bebanMalam).toFixed(2)}
                                                 </td>
                                             </tr>
                                         ))
@@ -1931,7 +1937,7 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                         ULP
                     </h3>
 
-                    <div className="overflow-x-auto rounded-lg border border-zinc-200">
+                    <div className="overflow-x-auto max-h-[600px] overflow-y-auto rounded-lg border border-zinc-200">
                         <table className="w-full">
                             <thead>
                                 <tr className="bg-zinc-100">
@@ -1958,7 +1964,7 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                             </thead>
 
                             <tbody>
-                                {rekapUlp.length === 0 ? (
+                                {allUlp.length === 0 ? (
                                     <tr>
                                         <td
                                             colSpan={5}
@@ -1968,13 +1974,13 @@ const trendMalamChart = trendUp3Chart(trendMalam)
                                         </td>
                                     </tr>
                                 ) : (
-                                    rekapUlp.map((item) => (
+                                    allUlp.map((item) => (
                                         <tr
                                             key={item.ulp_id}
                                             className="border-t border-zinc-200"
                                         >
                                             <td className="px-4 py-3 text-sm text-zinc-700">
-                                                {item.nama}
+                                                {item.ulp_nama}
                                             </td>
 
                                             <td className="px-4 py-3 text-sm text-right text-zinc-700">
