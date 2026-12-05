@@ -12,6 +12,10 @@ import {
     Tooltip,
     ResponsiveContainer,
 } from "recharts";
+import {
+    useDashboardSection,
+    buildDashboardQuery,
+} from "@/hooks/useDashboardSection"
 
 type Provinsi = {
     id: number
@@ -95,7 +99,7 @@ type DashboardResponse = {
         arus_malam: number | string
         mw_malam: number | string
     }[]
-    
+
     rekapUp3: {
         up3_id: number
         nama: string
@@ -143,9 +147,21 @@ type DashboardResponse = {
     }[]
 }
 
+type Up3Section = Pick<
+    DashboardResponse,
+    | "statistik"
+    | "trendSiang"
+    | "trendMalam"
+    | "trendHarian"
+    | "tabelUp3Siang"
+    | "tabelUp3Malam"
+    | "rekapUp3"
+>
+type TrafoSection = Pick<DashboardResponse, "rekapTrafo" | "persentaseKapasitasTrafo">
+type PenyulangSection = Pick<DashboardResponse, "rekapPenyulang">
+type UlpSection = Pick<DashboardResponse, "rekapUlp">
+
 export default function Home() {
-    const [dashboardData, setDashboardData] =
-        useState<DashboardResponse | null>(null)
     const [garduList, setGarduList] = useState<GarduInduk[]>([])
 
     const [selectedProvinsi, setSelectedProvinsi] = useState("semua")
@@ -169,164 +185,24 @@ export default function Home() {
         selectedPenyulang: "",
     })
 
-    const [loading, setLoading] = useState(true)
+    const query = buildDashboardQuery(appliedFilter)
 
-useEffect(() => {
-    const fetchData = async () => {
-        try {
-            setLoading(true)
+    const up3 = useDashboardSection<Up3Section>("up3", query)
+    const trafo = useDashboardSection<TrafoSection>("trafo", query)
+    const penyulang = useDashboardSection<PenyulangSection>("penyulang", query)
+    const ulp = useDashboardSection<UlpSection>("ulp", query)
 
-            const params = new URLSearchParams()
 
-            // =========================
-            // FILTER MASTER
-            // =========================
+    // First visit: nothing to show yet, so use the full-page skeleton
+    const initialLoading = up3.loading && !up3.data
 
-            if (appliedFilter.selectedProvinsi !== "semua") {
-                params.set(
-                    "provinsi_id",
-                    appliedFilter.selectedProvinsi
-                )
-            }
+    // Any section still waiting for the current filter
+    const anyLoading =
+        up3.loading || trafo.loading || penyulang.loading || ulp.loading
 
-            if (appliedFilter.selectedUp3 !== "semua") {
-                params.set(
-                    "up3_id",
-                    appliedFilter.selectedUp3
-                )
-            }
-
-            if (appliedFilter.selectedGardu) {
-                params.set(
-                    "gardu_induk_id",
-                    appliedFilter.selectedGardu
-                )
-            }
-
-            if (appliedFilter.selectedTrafo) {
-                params.set(
-                    "trafo_id",
-                    appliedFilter.selectedTrafo
-                )
-            }
-
-            if (appliedFilter.selectedPenyulang) {
-                params.set(
-                    "penyulang_id",
-                    appliedFilter.selectedPenyulang
-                )
-            }
-
-            // =========================
-            // FILTER TANGGAL
-            // =========================
-
-            if (
-                appliedFilter.modePeriode === "harian" &&
-                appliedFilter.startDate
-            ) {
-                params.set(
-                    "tanggal_mulai",
-                    appliedFilter.startDate
-                )
-
-                params.set(
-                    "tanggal_selesai",
-                    appliedFilter.startDate
-                )
-            }
-
-            if (
-                appliedFilter.modePeriode === "bulanan" &&
-                appliedFilter.startDate
-            ) {
-                const tahunBulan =
-                    appliedFilter.startDate.slice(0, 7)
-
-                const [tahun, bulan] =
-                    tahunBulan.split("-").map(Number)
-
-                const tanggalAwal =
-                    `${tahun}-${String(bulan).padStart(2, "0")}-01`
-
-                const jumlahHari =
-                    new Date(tahun, bulan, 0).getDate()
-
-                const tanggalAkhir =
-                    `${tahun}-${String(bulan).padStart(2, "0")}-${String(jumlahHari).padStart(2, "0")}`
-
-                params.set(
-                    "tanggal_mulai",
-                    tanggalAwal
-                )
-
-                params.set(
-                    "tanggal_selesai",
-                    tanggalAkhir
-                )
-            }
-
-            if (
-                appliedFilter.modePeriode === "rentang"
-            ) {
-                if (appliedFilter.startDate) {
-                    params.set(
-                        "tanggal_mulai",
-                        appliedFilter.startDate
-                    )
-                }
-
-                if (appliedFilter.endDate) {
-                    params.set(
-                        "tanggal_selesai",
-                        appliedFilter.endDate
-                    )
-                }
-            }
-
-            // =========================
-            // API RINGKASAN
-            // =========================
-
-            const dashboardUrl =
-                `http://localhost:8000/api/dashboard/ringkasan?${params.toString()}`
-
-            console.log(
-                "Dashboard API:",
-                dashboardUrl
-            )
-
-            const response = await fetch(
-                dashboardUrl
-            )
-
-            if (!response.ok) {
-                throw new Error(
-                    `Gagal mengambil data dashboard: HTTP ${response.status}`
-                )
-            }
-
-            const dashboard =
-                await response.json()
-
-            setDashboardData(dashboard)
-
-        } catch (error) {
-            console.error(
-                "Gagal mengambil data:",
-                error
-            )
-
-            setDashboardData(null)
-
-        } finally {
-            setLoading(false)
-        }
-    }
-
-    fetchData()
-
-}, [appliedFilter])
+    // Dim a widget while its data is refreshing
+    const dim = (isLoading: boolean) =>
+        isLoading ? "opacity-50 pointer-events-none transition-opacity" : "transition-opacity"
 
 useEffect(() => {
     const fetchGardu = async () => {
@@ -459,7 +335,7 @@ useEffect(() => {
         setStartDate("")
         setEndDate("")
     }
-   
+
       const kapasitasGiChart = Object.values(
         filteredGarduList
             .flatMap((gardu) => gardu.trafo ?? [])
@@ -488,33 +364,24 @@ useEffect(() => {
         (a, b) => a.kapasitas - b.kapasitas
     )
 
-    const statistikSiang = dashboardData?.statistik?.siang ?? {
-    puncak: 0,
-    terendah: 0,
-    rataRata: 0,
-}
+    const statistikSiang = up3.data?.statistik?.siang ?? { puncak: 0, terendah: 0, rataRata: 0 }
+    const statistikMalam = up3.data?.statistik?.malam ?? { puncak: 0, terendah: 0, rataRata: 0 }
 
-    const statistikMalam = dashboardData?.statistik?.malam ?? {
-        puncak: 0,
-        terendah: 0,
-        rataRata: 0,
-    }
+    const trendSiang = up3.data?.trendSiang ?? []
+    const trendMalam = up3.data?.trendMalam ?? []
+    const trendHarian = up3.data?.trendHarian ?? []
 
-    const trendSiang = dashboardData?.trendSiang ?? []
-    const trendMalam = dashboardData?.trendMalam ?? []
-    const trendHarian = dashboardData?.trendHarian ?? []
+    const tabelUp3Siang = up3.data?.tabelUp3Siang ?? []
+    const tabelUp3Malam = up3.data?.tabelUp3Malam ?? []
+    const rekapUp3 = up3.data?.rekapUp3 ?? []
 
-    const tabelUp3Siang = dashboardData?.tabelUp3Siang ?? []
-    const tabelUp3Malam = dashboardData?.tabelUp3Malam ?? []
+    const rekapTrafo = trafo.data?.rekapTrafo ?? []
+    const persentaseKapasitasTrafo = trafo.data?.persentaseKapasitasTrafo ?? []
 
-    const rekapUp3 = dashboardData?.rekapUp3 ?? []
-    const rekapPenyulang = dashboardData?.rekapPenyulang ?? []
-    const rekapTrafo = dashboardData?.rekapTrafo ?? []
-    const persentaseKapasitasTrafo =
-        dashboardData?.persentaseKapasitasTrafo ?? []
-    const rekapUlp = dashboardData?.rekapUlp ?? []
+    const rekapPenyulang = penyulang.data?.rekapPenyulang ?? []
+    const rekapUlp = ulp.data?.rekapUlp ?? []
 
-      
+
 const chartUp3List = Array.from(
     new Set(
         [
@@ -618,7 +485,7 @@ const allUlp = [...rekapUlp].sort(
     (a, b) => Number(b.bebanSiang) - Number(a.bebanSiang)
 )
 
-    if (loading) {
+    if (initialLoading) {
         return (
             <div className="min-h-screen bg-zinc-50 animate-pulse">
                 <div className="flex">
@@ -737,7 +604,7 @@ const allUlp = [...rekapUlp].sort(
 
                                     <div className="border border-zinc-200 rounded-lg overflow-hidden">
                                         <div className="h-12 bg-zinc-100" />
-                                        
+
                                         {Array.from({ length: 7 }).map((_, index) => (
                                             <div
                                                 key={index}
@@ -759,7 +626,7 @@ const allUlp = [...rekapUlp].sort(
 
                                     <div className="border border-zinc-200 rounded-lg overflow-hidden">
                                         <div className="h-12 bg-zinc-100" />
-                                        
+
                                         {Array.from({ length: 7 }).map((_, index) => (
                                             <div
                                                 key={index}
@@ -1031,14 +898,14 @@ const allUlp = [...rekapUlp].sort(
                 </div>
 
                 <div className="mt-5 pt-4 border-t border-zinc-200 flex gap-2">
-                    <button
-                        type="button"
-                        onClick={handleTerapkan}
-                        disabled={loading}
-                        className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                        {loading ? "Memuat..." : "Terapkan"}
-                    </button>
+                  <button
+                      type="button"
+                      onClick={handleTerapkan}
+                      disabled={anyLoading}
+                      className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                      {anyLoading ? "Memuat..." : "Terapkan"}
+                  </button>
                     <button
                         type="button"
                         onClick={resetFilter}
@@ -1050,7 +917,7 @@ const allUlp = [...rekapUlp].sort(
             </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                    <div className="bg-white border border-zinc-200 rounded-xl p-5">
+                    <div className={ `bg-white border border-zinc-200 rounded-xl p-5 ${dim(up3.loading)}`}>
                         <h2 className="text-lg font-semibold mb-2">
                             Beban Siang
                         </h2>
@@ -1087,7 +954,7 @@ const allUlp = [...rekapUlp].sort(
                         </div>
                     </div>
 
-                    <div className="bg-white border border-zinc-200 rounded-xl p-5">
+                    <div className={`bg-white border border-zinc-200 rounded-xl p-5 ${dim(up3.loading)}`}>
                         <h2 className="text-lg font-semibold mb-2">
                             Beban Malam
                         </h2>
@@ -1145,7 +1012,7 @@ const allUlp = [...rekapUlp].sort(
 
                 </div>
 
-                    <div className="bg-white border border-zinc-200 md:col-span-3 rounded-xl p-5 mb-4">
+                    <div className={`bg-white border border-zinc-200 md:col-span-3 rounded-xl p-5 mb-4 ${dim(up3.loading)}`}>
                         <h2 className="text-lg font-semibold text-zinc-800 mb-1">
                             Tren Beban Harian
                         </h2>
@@ -1204,7 +1071,7 @@ const allUlp = [...rekapUlp].sort(
                                 </LineChart>
                             </ResponsiveContainer>
                         </div>
-                    </div>   
+                    </div>
 
                     <div className="flex flex-wrap md:col-span-2 gap-x-6 gap-y-2 mb-4">
                         <div className="flex items-center gap-2">
@@ -1224,7 +1091,7 @@ const allUlp = [...rekapUlp].sort(
                                     backgroundColor: up3Colors["Jambi"],
                                 }}
                             />
-                            
+
                             <span className="text-sm text-zinc-700">Jambi</span>
                         </div>
                         <div className="flex items-center gap-2">
@@ -1279,7 +1146,7 @@ const allUlp = [...rekapUlp].sort(
                     </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                    <div className="bg-white border border-zinc-200 md:col-span-2 rounded-xl p-5">
+                    <div className={`bg-white border border-zinc-200 md:col-span-2 rounded-xl p-5 ${dim(up3.loading)}`}>
                         <h2 className="text-lg font-semibold mb-4">
                             Tren Beban Puncak Siang
                         </h2>
@@ -1334,8 +1201,8 @@ const allUlp = [...rekapUlp].sort(
                             )}
                         </div>
                     </div>
-                    
-                    <div className="bg-white border border-zinc-200 md:col-span-1 rounded-xl p-5">
+
+                    <div className={`bg-white border border-zinc-200 md:col-span-1 rounded-xl p-5 ${dim(up3.loading)}`}>
                         <h2 className="text-lg font-semibold mb-4">
                             Beban Rata-rata Siang
                         </h2>
@@ -1380,7 +1247,7 @@ const allUlp = [...rekapUlp].sort(
                         </div>
                     </div>
 
-                    <div className="bg-white border border-zinc-200 md:col-span-2 rounded-xl p-5">
+                    <div className={`bg-white border border-zinc-200 md:col-span-2 rounded-xl p-5 ${dim(up3.loading)}`}>
                         <h2 className="text-lg font-semibold mb-4">
                             Tren Beban Puncak Malam
                         </h2>
@@ -1440,9 +1307,9 @@ const allUlp = [...rekapUlp].sort(
                                 </ResponsiveContainer>
                             )}
                         </div>
-                    </div>   
+                    </div>
 
-                    <div className="bg-white border border-zinc-200 md:col-span-1 rounded-xl p-5">
+                    <div className={`bg-white border border-zinc-200 md:col-span-1 rounded-xl p-5 ${dim(up3.loading)}`}>
                         <h2 className="text-lg font-semibold mb-4">
                             Beban Rata-rata Malam
                         </h2>
@@ -1479,11 +1346,11 @@ const allUlp = [...rekapUlp].sort(
                                 </tbody>
                             </table>
                         </div>
-                    </div>                
+                    </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                    <div className="bg-white border border-zinc-200 rounded-xl p-5">
+                    <div className={`bg-white border border-zinc-200 rounded-xl p-5 ${dim(trafo.loading)}`}>
                         <h3 className="text-lg font-semibold text-zinc-900 mb-4">
                             Gardu Induk
                         </h3>
@@ -1610,7 +1477,7 @@ const allUlp = [...rekapUlp].sort(
                             </div>
                         </div>
 
-                            <div className="md:col-span-1 bg-white border border-zinc-200 rounded-xl p-5">
+                            <div className={`md:col-span-1 bg-white border border-zinc-200 rounded-xl p-5 ${dim(trafo.loading)}`}>
                                 <h3 className="text-lg font-semibold text-zinc-900 mb-4">
                                     Persentase Kapasitas Trafo
                                 </h3>
@@ -1655,9 +1522,9 @@ const allUlp = [...rekapUlp].sort(
                             </div>
                         </div>
                     </div>
-                    
 
-                    <div className="md:col-span-2 bg-white border border-zinc-200 rounded-xl p-5">
+
+                    <div className={`md:col-span-2 bg-white border border-zinc-200 rounded-xl p-5 ${dim(penyulang.loading)}`}>
                         <h3 className="text-lg font-semibold text-zinc-900 mb-4">
                             Penyulang
                         </h3>
@@ -1731,7 +1598,7 @@ const allUlp = [...rekapUlp].sort(
                         </div>
                     </div>
 
-                <div className="bg-white border border-zinc-200 rounded-xl p-5 mt-4">
+                <div className={`bg-white border border-zinc-200 rounded-xl p-5 mt-4 ${dim(up3.loading)}`}>
                     <h3 className="text-lg font-semibold text-zinc-900 mb-4">
                         UP3
                     </h3>
@@ -1794,7 +1661,7 @@ const allUlp = [...rekapUlp].sort(
                     </div>
                 </div>
 
-                <div className="bg-white border border-zinc-200 rounded-xl p-5 mt-4">
+                <div className={`bg-white border border-zinc-200 rounded-xl p-5 mt-4 ${dim(ulp.loading)}`}>
                     <h3 className="text-lg font-semibold text-zinc-900 mb-4">
                         ULP
                     </h3>

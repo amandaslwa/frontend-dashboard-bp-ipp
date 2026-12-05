@@ -69,13 +69,13 @@ export default function Tabel() {
     const [data, setData] = useState<Pengukuran[]>([])
     const [garduList, setGarduList] = useState<GarduInduk[]>([])
     const tableScrollRef = useRef<HTMLDivElement>(null)
-    
+
     const [loading, setLoading] = useState(false)
     const [selectedUp3, setSelectedUp3] = useState("")
     const [selectedGardu, setSelectedGardu] = useState("")
     const [selectedTrafo, setSelectedTrafo] = useState("")
     const [selectedPenyulang, setSelectedPenyulang] = useState("")
-    
+
 
 const getToday = () => {
     const today = new Date()
@@ -96,6 +96,22 @@ const [appliedFilter, setAppliedFilter] = useState({
     selectedPenyulang: "",
     selectedDate: "",
 })
+
+const toRange = (f: typeof appliedFilter) => {
+    if (f.modePeriode === "harian" && f.startDate) {
+        return { tanggal_mulai: f.startDate, tanggal_selesai: f.startDate }
+    }
+    if (f.modePeriode === "bulanan" && f.startDate) {
+        const [y, m] = f.startDate.slice(0, 7).split("-").map(Number)
+        const last = new Date(y, m, 0).getDate()
+        const mm = String(m).padStart(2, "0")
+        return { tanggal_mulai: `${y}-${mm}-01`, tanggal_selesai: `${y}-${mm}-${String(last).padStart(2, "0")}` }
+    }
+    if (f.modePeriode === "rentang" && f.startDate && f.endDate) {
+        return { tanggal_mulai: f.startDate, tanggal_selesai: f.endDate }
+    }
+    return {} // "semua": no range
+}
 
 useEffect(() => {
     const today = getToday()
@@ -158,7 +174,7 @@ useEffect(() => {
             )
         ).values()
     )
-    
+
 const filteredGarduList = appliedFilter.selectedUp3
     ? garduList.filter((gardu) =>
         gardu.ulp.some(
@@ -441,7 +457,7 @@ useEffect(() => {
             )
         }
     }, [addingCell])
-    
+
     const exportCSV = () => {
         if (filteredData.length === 0) {
             alert("Tidak ada data untuk diexport.")
@@ -814,7 +830,7 @@ const resetFilter = () => {
                     </div>
 
                 {appliedFilter.selectedUp3 ? (
-                    <div 
+                    <div
                         ref={tableScrollRef}
                         className="overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm"
                         onMouseDown={(e) => {
