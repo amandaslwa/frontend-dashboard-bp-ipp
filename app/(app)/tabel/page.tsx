@@ -5,7 +5,8 @@ import {
     useEffect,
     Fragment,
     useRef,
-    startTransition,
+  startTransition,
+    type FormEvent
 } from "react"
 
 type Pengukuran = {
@@ -75,7 +76,6 @@ export default function Tabel() {
     const [selectedGardu, setSelectedGardu] = useState("")
     const [selectedTrafo, setSelectedTrafo] = useState("")
     const [selectedPenyulang, setSelectedPenyulang] = useState("")
-    const [exporting, setExporting] = useState(false)
     const [showExportModal, setShowExportModal] = useState(false)
 
 
@@ -607,62 +607,6 @@ const resetFilter = () => {
                 </div>
             </div>
         )
-  }
-
-  const handleExport = async (e: React.FormEvent) => {
-      e.preventDefault()
-
-      if (!tanggal) {
-          alert("Pilih tanggal terlebih dahulu")
-          return
-      }
-
-      // Each value maps to one server param
-      const params: ExportParams = {
-          tanggal,
-          up3_id: up3Id,
-          gardu_induk_id: garduId,
-          trafo_id: trafoId,
-          penyulang_id: penyulangId,
-      }
-
-      setExporting(true)
-
-      try {
-          const response = await fetch(
-              `http://localhost:8000/api/pengukuran/export?${buildExportQuery(params)}`,
-              { headers: { Accept: "text/csv" } }
-          )
-
-          if (!response.ok) {
-              throw new Error(`HTTP ${response.status}`)
-          }
-
-          const blob = await response.blob()
-
-          if (blob.size === 0) {
-              alert("Tidak ada data untuk diexport.")
-              return
-          }
-
-          const url = URL.createObjectURL(blob)
-          const link = document.createElement("a")
-
-          link.href = url
-          link.download = `data-beban-penyulang-${tanggal}.csv`
-
-          document.body.appendChild(link)
-          link.click()
-          document.body.removeChild(link)
-          URL.revokeObjectURL(url)
-
-          onClose()
-      } catch (error) {
-          console.error("Gagal export CSV:", error)
-          alert("Gagal mengexport data")
-      } finally {
-          setExporting(false)
-      }
   }
 
   type ExportModalProps = {
