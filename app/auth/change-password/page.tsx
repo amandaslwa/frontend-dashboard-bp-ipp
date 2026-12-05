@@ -115,7 +115,7 @@ function ChangePasswordForm() {
             } catch {}
 
             setDone(true)
-            setTimeout(() => router.replace("/login"), 2000)
+            setTimeout(() => router.replace("/auth/login"), 2000)
         } catch (err) {
             setError(
                 err instanceof Error
