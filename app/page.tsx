@@ -489,16 +489,30 @@ useEffect(() => {
     })
 }
 
-    const resetFilter = () => {
-        setSelectedProvinsi("semua")
-        setSelectedUp3("semua")
-        setSelectedGardu("")
-        setSelectedTrafo("")
-        setSelectedPenyulang("")
-        setModePeriode("1bulanterakhir")
-        setStartDate("")
-        setEndDate("")
-    }
+const resetFilter = () => {
+    const { startDate, endDate } = getDefaultDateRange()
+
+    setSelectedProvinsi("semua")
+    setSelectedUp3("semua")
+    setSelectedGardu("")
+    setSelectedTrafo("")
+    setSelectedPenyulang("")
+
+    setModePeriode("1bulanterakhir")
+    setStartDate(startDate)
+    setEndDate(endDate)
+
+    setAppliedFilter({
+        modePeriode: "1bulanterakhir",
+        startDate,
+        endDate,
+        selectedProvinsi: "semua",
+        selectedUp3: "semua",
+        selectedGardu: "",
+        selectedTrafo: "",
+        selectedPenyulang: "",
+    })
+}
    
       const kapasitasGiChart = Object.values(
         filteredGarduList
@@ -571,10 +585,13 @@ const chartUp3List = Array.from(
 const formatChartXAxis = (value: string) => {
     if (!value) return ""
 
-    if (modePeriode === "harian") {
+    if (appliedFilter.modePeriode === "harian") {
         if (value.includes(" ")) {
             const waktu = value.split(" ")[1]
-            if (waktu) return waktu.slice(0, 2)
+
+            if (waktu) {
+                return waktu.slice(0, 2)
+            }
         }
 
         return value
@@ -583,14 +600,10 @@ const formatChartXAxis = (value: string) => {
     const date = new Date(value)
 
     if (!isNaN(date.getTime())) {
-        if (appliedFilter.modePeriode === "semua") {
-            return date.toLocaleDateString("id-ID", {
-                day: "2-digit",
-                month: "short",
-            })
-        }
-
-        return String(date.getDate())
+        return date.toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "short",
+        })
     }
 
     return value
@@ -609,24 +622,13 @@ const formatChartTooltipLabel = (value: React.ReactNode) => {
         return `Jam ${text}`
     }
 
-    if (appliedFilter.modePeriode === "semua") {
-        const date = new Date(text)
-
-        if (!isNaN(date.getTime())) {
-            return date.toLocaleDateString("id-ID", {
-                month: "long",
-                year: "numeric",
-            })
-        }
-
-        return text
-    }
-
     const date = new Date(text)
 
     if (!isNaN(date.getTime())) {
-        return `Tanggal ${date.getDate()} ${date.toLocaleDateString("id-ID", {
-            month: "short",
+        return `Tanggal ${date.toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
         })}`
     }
 
@@ -1009,7 +1011,6 @@ useEffect(() => {
                             className="w-full rounded-lg border border-zinc-300 px-3 py-2 bg-white"
                         >
                             <option value="1bulanterakhir">1 Bulan Terakhir</option>
-                            <option value="semua">Semua Data</option>
                             <option value="harian">Harian</option>
                             <option value="bulanan">Bulanan</option>
                             <option value="rentang">Rentang tanggal</option>
@@ -1319,20 +1320,20 @@ useEffect(() => {
                             <span
                                 className="w-3 h-3 rounded-sm"
                                 style={{
-                                    backgroundColor: up3Colors["Muara Bungo"],
+                                    backgroundColor: up3Colors["Bungo"],
                                 }}
                             />
-                            <span className="text-sm text-zinc-700">Muara Bungo</span>
+                            <span className="text-sm text-zinc-700">Bungo (Muara Bungo)</span>
                         </div>
 
                         <div className="flex items-center gap-2">
                             <span
                                 className="w-3 h-3 rounded-sm"
                                 style={{
-                                    backgroundColor: up3Colors["Lubuk Linggau"],
+                                    backgroundColor: up3Colors["Linggau"],
                                 }}
                             />
-                            <span className="text-sm text-zinc-700">Lubuk Linggau</span>
+                            <span className="text-sm text-zinc-700">Linggau (Lubuk Linggau)</span>
                         </div>
                     </div>
 
@@ -1473,13 +1474,7 @@ useEffect(() => {
                                                 `${Number(value).toFixed(2)} MW`,
                                                 name,
                                             ]}
-                                            labelFormatter={(label) => {
-                                                if (modePeriode === "harian") {
-                                                    return `Jam ${label}`
-                                                }
-
-                                                return `Tanggal ${label}`
-                                            }}
+                                            labelFormatter={formatChartTooltipLabel}
                                         />
 
                                         {chartUp3List.map((up3) => (
