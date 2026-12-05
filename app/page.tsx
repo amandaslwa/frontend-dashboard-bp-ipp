@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, startTransition } from "react";
 import {
     Bar,
     BarChart,
@@ -154,12 +154,36 @@ export default function Home() {
     const [selectedTrafo, setSelectedTrafo] = useState("")
     const [selectedPenyulang, setSelectedPenyulang] = useState("")
 
+    const getDefaultDateRange = () => {
+        const today = new Date()
+
+        const endDate = `${today.getFullYear()}-${String(
+            today.getMonth() + 1
+        ).padStart(2, "0")}-${String(
+            today.getDate()
+        ).padStart(2, "0")}`
+
+        const start = new Date(today)
+        start.setMonth(start.getMonth() - 1)
+
+        const startDate = `${start.getFullYear()}-${String(
+            start.getMonth() + 1
+        ).padStart(2, "0")}-${String(
+            start.getDate()
+        ).padStart(2, "0")}`
+
+        return {
+            startDate,
+            endDate,
+        }
+    }
+
     const [startDate, setStartDate] = useState("")
     const [endDate, setEndDate] = useState("")
-    const [modePeriode, setModePeriode] = useState("semua")
+    const [modePeriode, setModePeriode] = useState("1bulanterakhir")
 
     const [appliedFilter, setAppliedFilter] = useState({
-        modePeriode: "semua",
+        modePeriode: "1bulanterakhir",
         startDate: "",
         endDate: "",
         selectedProvinsi: "semua",
@@ -282,6 +306,22 @@ useEffect(() => {
                         appliedFilter.endDate
                     )
                 }
+            }
+
+            if (
+                appliedFilter.modePeriode === "1bulanterakhir" &&
+                appliedFilter.startDate &&
+                appliedFilter.endDate
+            ) {
+                params.set(
+                    "tanggal_mulai",
+                    appliedFilter.startDate
+                )
+
+                params.set(
+                    "tanggal_selesai",
+                    appliedFilter.endDate
+                )
             }
 
             // =========================
@@ -427,8 +467,8 @@ useEffect(() => {
         "Bengkulu": "#ec4899",
         "Ogan Ilir": "#f97316",
         "Lahat": "#3b82f6",
-        "Muara Bungo": "#14b8a6",
-        "Lubuk Linggau": "#facc15",
+        "Bungo": "#14b8a6",
+        "Linggau": "#facc15",
     }
 
     const trenHarianColors: Record<string, string> = {
@@ -455,7 +495,7 @@ useEffect(() => {
         setSelectedGardu("")
         setSelectedTrafo("")
         setSelectedPenyulang("")
-        setModePeriode("semua")
+        setModePeriode("1bulanterakhir")
         setStartDate("")
         setEndDate("")
     }
@@ -617,6 +657,23 @@ const allPenyulang = [...rekapPenyulang].sort(
 const allUlp = [...rekapUlp].sort(
     (a, b) => Number(b.bebanSiang) - Number(a.bebanSiang)
 )
+
+
+useEffect(() => {
+    const { startDate, endDate } = getDefaultDateRange()
+
+    startTransition(() => {
+        setStartDate(startDate)
+        setEndDate(endDate)
+
+        setAppliedFilter((prev) => ({
+            ...prev,
+            modePeriode: "1bulanterakhir",
+            startDate,
+            endDate,
+        }))
+    })
+}, [])
 
     if (loading) {
         return (
@@ -951,6 +1008,7 @@ const allUlp = [...rekapUlp].sort(
                             }}
                             className="w-full rounded-lg border border-zinc-300 px-3 py-2 bg-white"
                         >
+                            <option value="1bulanterakhir">1 Bulan Terakhir</option>
                             <option value="semua">Semua Data</option>
                             <option value="harian">Harian</option>
                             <option value="bulanan">Bulanan</option>

@@ -46,13 +46,161 @@ BP SIANG      BP MALAM
 buat tambahan input pengukuran
 1. kasih warning kalo kira2 datanya anomaly misal dicek dari rata2 sebulan terakhir 
 
-
-
-
-ANOMALI
-TD-1 GI Sarolangun — 30 MVA → 196.05 MW 🚨 > proses olah data & import
-TD-1 GI Muara Tebo — 60 MVA → 169.08 MW 🚨
-TD-2 GI Tanjung Api Api — 30 MVA → 162.97 MW 🚨
-TD-3 GI Aur Duri — 60 MVA → 154.74 MW 🚨
-TD-3 GI Simpang Tiga — 60 MVA → 151.97 MW 🚨
-TD-3 GI Bukit Siguntang — 30 MVA → 118.00 MW 🚨
+2. table % trafo dibuat semuanya, tabel penyulang dan tabel ulp semuanya juga tapi bisa scroll
+3. cek kenapa ada yg max 2200 (padahal harusnya cuma 1800), sepertinya bungo
+penyulang_id
+penyulang
+ulp
+arus Ascending 1
+tegangan
+beban_mw
+536
+KISAN
+Muara Tebo
+3.00
+20.80
+0.10
+522
+AVANT
+Rimbo Bujang
+45.00
+21.00
+1.47
+541
+KERSIK TUO
+Kersik Tuo
+45.00
+20.70
+1.45
+543
+KOTA
+Sei Penuh
+47.00
+20.70
+1.51
+540
+KIRCHOFF
+Sarolangun
+49.00
+21.00
+1.60
+524
+MELON
+Bangko
+50.00
+21.00
+1.63
+547
+DOLPHIN
+Rimbo Bujang
+69.00
+20.90
+2.25
+517
+MOZILLA
+Rimbo Bujang
+69.00
+21.00
+2.26
+542
+SEMURUP
+Sei Penuh
+82.00
+20.70
+2.64
+513
+ANDROID
+Rimbo Bujang
+82.00
+21.00
+2.68
+530
+OBELIX
+Bangko
+92.00
+21.00
+3.01
+515
+SIMBIAN
+Rimbo Bujang
+101.00
+21.00
+3.30
+523
+MANGGA
+Bangko
+110.00
+21.00
+3.60
+516
+PINANG
+Rimbo Bujang
+116.00
+21.00
+3.79
+521
+CHROME
+Rimbo Bujang
+117.00
+21.00
+3.83
+545
+AWAN
+Sei Penuh
+118.00
+20.40
+3.75
+514
+LINUX
+Rimbo Bujang
+125.00
+21.00
+4.09
+535
+INAI
+Muara Tebo
+136.00
+20.80
+4.40
+531
+SEKATO
+Rimbo Bujang
+137.00
+20.80
+4.44
+533
+RENTAK
+Muara Tebo
+143.00
+20.80
+4.63
+520
+AMAYA
+Kota Bungo
+151.00
+21.00
+4.94
+518
+OPERA
+Kota Bungo
+163.00
+21.00
+5.33
+534
+SERENGKUH
+Muara Tebo
+165.00
+20.80
+5.34
+532
+RANGGUK
+Muara Tebo
+166.00
+20.80
+5.38
+539
+VOLTA
+Sarolangun
+179.00
+21.00
+5.85
