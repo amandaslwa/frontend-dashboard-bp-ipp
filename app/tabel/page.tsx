@@ -69,13 +69,15 @@ export default function Tabel() {
     const [data, setData] = useState<Pengukuran[]>([])
     const [garduList, setGarduList] = useState<GarduInduk[]>([])
     const tableScrollRef = useRef<HTMLDivElement>(null)
-    
+
     const [loading, setLoading] = useState(false)
     const [selectedUp3, setSelectedUp3] = useState("")
     const [selectedGardu, setSelectedGardu] = useState("")
     const [selectedTrafo, setSelectedTrafo] = useState("")
     const [selectedPenyulang, setSelectedPenyulang] = useState("")
-    
+    const [exporting, setExporting] = useState(false)
+    const [showExportModal, setShowExportModal] = useState(false)
+
 
 const getToday = () => {
     const today = new Date()
@@ -158,7 +160,7 @@ useEffect(() => {
             )
         ).values()
     )
-    
+
 const filteredGarduList = appliedFilter.selectedUp3
     ? garduList.filter((gardu) =>
         gardu.ulp.some(
@@ -441,65 +443,6 @@ useEffect(() => {
             )
         }
     }, [addingCell])
-    
-    const exportCSV = () => {
-        if (filteredData.length === 0) {
-            alert("Tidak ada data untuk diexport.")
-            return
-        }
-
-        const headers = [
-            "Gardu Induk",
-            "Trafo",
-            "Penyulang",
-            "Tanggal",
-            "Jam",
-            "Arus (A)",
-            "Tegangan",
-            "Beban (MW)",
-        ]
-
-        const rows = filteredData.map((item) => [
-            item.penyulang.trafo.gardu_induk.nama,
-            item.penyulang.trafo.nama,
-            item.penyulang.nama,
-            item.tanggal.slice(0, 10),
-            item.jam.slice(0, 5),
-            item.arus,
-            item.tegangan,
-            item.beban_mw,
-        ])
-
-        const csvContent = [
-            headers.join(","),
-            ...rows.map((row) =>
-                row
-                    .map((value) =>
-                        `"${String(value ?? "").replace(/"/g, '""')}"`
-                    )
-                    .join(",")
-            ),
-        ].join("\n")
-
-        const blob = new Blob(
-            ["\ufeff" + csvContent],
-            {
-                type: "text/csv;charset=utf-8;",
-            }
-        )
-
-        const url = URL.createObjectURL(blob)
-        const link = document.createElement("a")
-
-        link.href = url
-        link.download = `data-beban-penyulang-${selectedDate || "semua-tanggal"}.csv`
-
-        document.body.appendChild(link)
-        link.click()
-        document.body.removeChild(link)
-
-        URL.revokeObjectURL(url)
-    }
 
 const handleTerapkan = () => {
     setLoading(true)
@@ -651,7 +594,382 @@ const resetFilter = () => {
                 </div>
             </div>
         )
-    }
+  }
+
+  const handleExport = async (e: React.FormEvent) => {
+      e.preventDefault()
+
+      if (!tanggal) {
+          alert("Pilih tanggal terlebih dahulu")
+          return
+      }
+
+      // Each value maps to one server param
+      const params: ExportParams = {
+          tanggal,
+          up3_id: up3Id,
+          gardu_induk_id: garduId,
+          trafo_id: trafoId,
+          penyulang_id: penyulangId,
+      }
+
+      setExporting(true)
+
+      try {
+          const response = await fetch(
+              `http://localhost:8000/api/pengukuran/export?${buildExportQuery(params)}`,
+              { headers: { Accept: "text/csv" } }
+          )
+
+          if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`)
+          }
+
+          const blob = await response.blob()
+
+          if (blob.size === 0) {
+              alert("Tidak ada data untuk diexport.")
+              return
+          }
+
+          const url = URL.createObjectURL(blob)
+          const link = document.createElement("a")
+
+          link.href = url
+          link.download = `data-beban-penyulang-${tanggal}.csv`
+
+          document.body.appendChild(link)
+          link.click()
+          document.body.removeChild(link)
+          URL.revokeObjectURL(url)
+
+          onClose()
+      } catch (error) {
+          console.error("Gagal export CSV:", error)
+          alert("Gagal mengexport data")
+      } finally {
+          setExporting(false)
+      }
+  }
+
+  type ExportModalProps = {
+      garduList: GarduInduk[]
+      defaultDate: string
+      onClose: () => void
+  }
+
+  function ExportModal({ garduList, defaultDate, onClose }: ExportModalProps) {
+      // State that belongs only to this modal
+      const [up3Id, setUp3Id] = useState("")
+      const [garduId, setGarduId] = useState("")
+      const [trafoId, setTrafoId] = useState("")
+      const [penyulangId, setPenyulangId] = useState("")
+      const [tanggalMulai, setTanggalMulai] = useState(defaultDate)
+      const [tanggalSelesai, setTanggalSelesai] = useState(defaultDate)
+      const [exporting, setExporting] = useState(false)
+
+      // Close on Escape
+      useEffect(() => {
+          const onKeyDown = (e: KeyboardEvent) => {
+              if (e.key === "Escape") onClose()
+          }
+          document.addEventListener("keydown", onKeyDown)
+          return () => document.removeEventListener("keydown", onKeyDown)
+      }, [onClose])
+
+      // Cascading options
+      const up3Options = Array.from(
+          new Map(
+              garduList.flatMap((gardu) =>
+                  gardu.ulp.map(
+                      (ulp) =>
+                          [ulp.unit_pelayanan.id, ulp.unit_pelayanan] as const
+                  )
+              )
+          ).values()
+      )
+
+      const garduOptions = up3Id
+          ? garduList.filter((gardu) =>
+                gardu.ulp.some(
+                    (ulp) => ulp.unit_pelayanan.id.toString() === up3Id
+                )
+            )
+          : garduList
+
+      const selectedGardu = garduOptions.find(
+          (gardu) => gardu.id.toString() === garduId
+      )
+
+      const trafoOptions = selectedGardu
+          ? selectedGardu.trafo
+          : garduOptions.flatMap((gardu) => gardu.trafo)
+
+      const penyulangOptions = (
+          trafoId
+              ? trafoOptions.filter((t) => t.id.toString() === trafoId)
+              : trafoOptions
+      ).flatMap((trafo) => trafo.penyulang)
+
+      const handleExport = async (e: FormEvent<HTMLFormElement>) => {
+          e.preventDefault()
+
+          if (!tanggalMulai || !tanggalSelesai) {
+              alert("Pilih rentang tanggal terlebih dahulu")
+              return
+          }
+
+          if (tanggalMulai > tanggalSelesai) {
+              alert("Tanggal mulai tidak boleh lebih besar dari tanggal selesai")
+              return
+          }
+
+          const params: ExportParams = {
+              tanggal_mulai: tanggalMulai,
+              tanggal_selesai: tanggalSelesai,
+              up3_id: up3Id,
+              gardu_induk_id: garduId,
+              trafo_id: trafoId,
+              penyulang_id: penyulangId,
+          }
+
+          setExporting(true)
+
+          try {
+              const response = await fetch(
+                  `http://localhost:8000/api/pengukuran/export?${buildExportQuery(params)}`,
+                  // Makes Laravel return JSON validation errors instead of redirecting
+                  { headers: { Accept: "application/json" } }
+              )
+
+              if (!response.ok) {
+                  const err = await response.json().catch(() => null)
+                  throw new Error(err?.message || `HTTP ${response.status}`)
+              }
+
+              const blob = await response.blob()
+
+              if (blob.size === 0) {
+                  alert("Tidak ada data untuk diexport.")
+                  return
+              }
+
+              const url = URL.createObjectURL(blob)
+              const link = document.createElement("a")
+
+              link.href = url
+              link.download =
+                  tanggalMulai === tanggalSelesai
+                      ? `data-beban-penyulang-${tanggalMulai}.csv`
+                      : `data-beban-penyulang-${tanggalMulai}_sd_${tanggalSelesai}.csv`
+
+              document.body.appendChild(link)
+              link.click()
+              document.body.removeChild(link)
+              URL.revokeObjectURL(url)
+
+              onClose()
+          } catch (error) {
+              console.error("Gagal export CSV:", error)
+              alert(
+                  error instanceof Error
+                      ? error.message
+                      : "Gagal mengexport data"
+              )
+          } finally {
+              setExporting(false)
+          }
+      }
+
+      const selectClass =
+          "w-full rounded-lg border border-zinc-300 px-3 py-2 bg-white"
+      const labelClass = "block text-sm font-medium text-zinc-700 mb-1"
+
+      return (
+          <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+              onMouseDown={(e) => {
+                  // Close only when clicking the backdrop itself
+                  if (e.target === e.currentTarget) onClose()
+              }}
+          >
+              <form
+                  onSubmit={handleExport}
+                  className="w-full max-w-xl rounded-xl bg-white p-6 shadow-xl"
+              >
+                  <div className="mb-5 flex items-center justify-between">
+                      <h2 className="text-xl font-semibold text-zinc-900">
+                          Export CSV
+                      </h2>
+
+                      <button
+                          type="button"
+                          onClick={onClose}
+                          className="text-2xl leading-none text-zinc-400 hover:text-zinc-700"
+                          aria-label="Tutup"
+                      >
+                          ×
+                      </button>
+                  </div>
+
+                  <div className="space-y-4">
+                      <div>
+                          <label className={labelClass}>UP3</label>
+                          <select
+                              value={up3Id}
+                              onChange={(e) => {
+                                  setUp3Id(e.target.value)
+                                  setGarduId("")
+                                  setTrafoId("")
+                                  setPenyulangId("")
+                              }}
+                              className={selectClass}
+                          >
+                              <option value="">Semua UP3</option>
+                              {up3Options.map((up3) => (
+                                  <option key={up3.id} value={up3.id}>
+                                      {up3.nama}
+                                  </option>
+                              ))}
+                          </select>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                          <div>
+                              <label className={labelClass}>Gardu Induk</label>
+                              <select
+                                  value={garduId}
+                                  onChange={(e) => {
+                                      setGarduId(e.target.value)
+                                      setTrafoId("")
+                                      setPenyulangId("")
+                                  }}
+                                  className={selectClass}
+                              >
+                                  <option value="">Semua Gardu Induk</option>
+                                  {garduOptions.map((gardu) => (
+                                      <option key={gardu.id} value={gardu.id}>
+                                          {gardu.nama}
+                                      </option>
+                                  ))}
+                              </select>
+                          </div>
+
+                          <div>
+                              <label className={labelClass}>Trafo</label>
+                              <select
+                                  value={trafoId}
+                                  onChange={(e) => {
+                                      setTrafoId(e.target.value)
+                                      setPenyulangId("")
+                                  }}
+                                  className={selectClass}
+                              >
+                                  <option value="">Semua Trafo</option>
+                                  {trafoOptions.map((trafo) => (
+                                      <option key={trafo.id} value={trafo.id}>
+                                          {trafo.nama}
+                                      </option>
+                                  ))}
+                              </select>
+                          </div>
+
+                          <div>
+                              <label className={labelClass}>Penyulang</label>
+                              <select
+                                  value={penyulangId}
+                                  onChange={(e) => setPenyulangId(e.target.value)}
+                                  className={selectClass}
+                              >
+                                  <option value="">Semua Penyulang</option>
+                                  {penyulangOptions.map((penyulang) => (
+                                      <option
+                                          key={penyulang.id}
+                                          value={penyulang.id}
+                                      >
+                                          {penyulang.nama}
+                                      </option>
+                                  ))}
+                              </select>
+                          </div>
+
+                          <div className="md:col-span-2 grid grid-cols-1 gap-4 md:grid-cols-2">
+                              <div>
+                                  <label className={labelClass}>Tanggal Mulai</label>
+                                  <input
+                                      type="date"
+                                      value={tanggalMulai}
+                                      max={tanggalSelesai || undefined}
+                                      onChange={(e) => {
+                                          const value = e.target.value
+                                          setTanggalMulai(value)
+
+                                          // Keep the range valid: push the end date forward if needed
+                                          if (tanggalSelesai && value > tanggalSelesai) {
+                                              setTanggalSelesai(value)
+                                          }
+                                      }}
+                                      required
+                                      className={selectClass}
+                                  />
+                              </div>
+
+                              <div>
+                                  <label className={labelClass}>Tanggal Selesai</label>
+                                  <input
+                                      type="date"
+                                      value={tanggalSelesai}
+                                      min={tanggalMulai || undefined}
+                                      onChange={(e) => setTanggalSelesai(e.target.value)}
+                                      required
+                                      className={selectClass}
+                                  />
+                              </div>
+                          </div>
+                      </div>
+                  </div>
+
+                  <div className="mt-6 flex justify-end gap-2 border-t border-zinc-200 pt-4">
+                      <button
+                          type="button"
+                          onClick={onClose}
+                          className="rounded-lg bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-800 transition hover:bg-zinc-200"
+                      >
+                          Batal
+                      </button>
+
+                      <button
+                          type="submit"
+                          disabled={exporting}
+                          className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                          {exporting ? "Mengexport..." : "↓ Download CSV"}
+                      </button>
+                  </div>
+              </form>
+          </div>
+      )
+  }
+
+  type ExportParams = {
+      tanggal_mulai: string
+      tanggal_selesai: string
+      up3_id?: string
+      gardu_induk_id?: string
+      trafo_id?: string
+      penyulang_id?: string
+  }
+
+  const buildExportQuery = (params: ExportParams): string => {
+      const query = new URLSearchParams()
+
+      // Only send params that actually have a value
+      Object.entries(params).forEach(([key, value]) => {
+          if (value) query.set(key, value)
+      })
+
+      return query.toString()
+  }
 
     return (
     <div className="font-sans p-10 bg-zinc-50 min-h-screen w-full">
@@ -661,8 +979,8 @@ const resetFilter = () => {
             </h1>
 
             <button
-                onClick={exportCSV}
-                className="inline-flex flex-end items-center gap-2 px-4 py-2 bg-black text-white rounded-lg text-sm font-medium hover:bg-zinc-800 transition"
+                onClick={() => setShowExportModal(true)}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-black text-white rounded-lg text-sm font-medium hover:bg-zinc-800 transition"
             >
                 ↓ Export CSV
             </button>
@@ -814,7 +1132,7 @@ const resetFilter = () => {
                     </div>
 
                 {appliedFilter.selectedUp3 ? (
-                    <div 
+                    <div
                         ref={tableScrollRef}
                         className="overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm"
                         onMouseDown={(e) => {
@@ -1092,7 +1410,14 @@ const resetFilter = () => {
                         </p>
                     </div>
                 )}
-            </div>
+        </div>
+        {showExportModal && (
+            <ExportModal
+                garduList={garduList}
+                defaultDate={selectedDate}
+                onClose={() => setShowExportModal(false)}
+            />
+        )}
     </div>
     )
 }
