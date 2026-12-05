@@ -230,7 +230,6 @@ useEffect(() => {
         : applied.penyulangOptions
 
   const filteredData = data
-  console.log(filteredData)
 
     useEffect(() => {
     fetch("http://localhost:8000/api/gardu-induk", {
@@ -274,7 +273,8 @@ useEffect(() => {
                 {
                     method: "PUT",
                     headers: {
-                        Accept: "application/json",
+                      Accept: "application/json",
+                      "Content-Type": "application/json",
                         Authorization: `Bearer ${localStorage.getItem("token")}`,
                     },
                     body: JSON.stringify({
