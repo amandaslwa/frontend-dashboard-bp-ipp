@@ -5,7 +5,8 @@ import {
     useEffect,
     Fragment,
     useRef,
-    startTransition,
+  startTransition,
+    type FormEvent
 } from "react"
 
 type Pengukuran = {
@@ -75,7 +76,6 @@ export default function Tabel() {
     const [selectedGardu, setSelectedGardu] = useState("")
     const [selectedTrafo, setSelectedTrafo] = useState("")
     const [selectedPenyulang, setSelectedPenyulang] = useState("")
-    const [exporting, setExporting] = useState(false)
     const [showExportModal, setShowExportModal] = useState(false)
 
 
