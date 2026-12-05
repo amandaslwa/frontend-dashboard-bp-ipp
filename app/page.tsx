@@ -206,6 +206,13 @@ useEffect(() => {
             // FILTER MASTER
             // =========================
 
+            if (
+                appliedFilter.modePeriode === "1bulanterakhir" &&
+                (!appliedFilter.startDate || !appliedFilter.endDate)
+            ) {
+                return
+            }
+
             if (appliedFilter.selectedProvinsi !== "semua") {
                 params.set(
                     "provinsi_id",
@@ -356,8 +363,6 @@ useEffect(() => {
                 "Gagal mengambil data:",
                 error
             )
-
-            setDashboardData(null)
 
         } finally {
             setLoading(false)
@@ -581,6 +586,23 @@ const chartUp3List = Array.from(
         )
     )
 )
+
+const getTanggalTick = (value: string) => {
+    if (!value) return ""
+
+    const date = new Date(value)
+
+    if (isNaN(date.getTime())) return value
+
+    const tanggal = date.getDate()
+
+    // Hanya tampilkan label setiap tanggal kelipatan 5
+    if (tanggal % 5 === 0) {
+        return formatChartXAxis(value)
+    }
+
+    return ""
+}
 
 const formatChartXAxis = (value: string) => {
     if (!value) return ""
@@ -1228,7 +1250,9 @@ useEffect(() => {
 
                                     <XAxis
                                         dataKey="tanggal"
-                                        tickFormatter={formatChartXAxis}
+                                        type="category"
+                                        interval={0}
+                                        tickFormatter={getTanggalTick}
                                     />
 
                                                                         <YAxis unit=" MW" />
@@ -1363,7 +1387,9 @@ useEffect(() => {
 
                                         <XAxis
                                             dataKey="tanggal"
-                                            tickFormatter={formatChartXAxis}
+                                            type="category"
+                                            interval={0}
+                                            tickFormatter={getTanggalTick}
                                         />
 
                                         <YAxis unit=" MW" />
@@ -1464,7 +1490,9 @@ useEffect(() => {
 
                                         <XAxis
                                         dataKey="tanggal"
-                                        tickFormatter={formatChartXAxis}
+                                        type="category"
+                                        interval={0}
+                                        tickFormatter={getTanggalTick}
                                     />
 
                                         <YAxis unit=" MW" />
