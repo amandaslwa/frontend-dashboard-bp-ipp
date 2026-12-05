@@ -129,7 +129,13 @@ useEffect(() => {
 
         try {
             const response = await fetch(
-                `http://localhost:8000/api/pengukuran?tanggal=${appliedFilter.selectedDate}`
+              `http://localhost:8000/api/pengukuran?tanggal=${appliedFilter.selectedDate}`,
+              {
+                  headers: {
+                      Accept: "application/json",
+                      Authorization: `Bearer ${localStorage.getItem("token")}`,
+                  },
+              }
             )
 
             if (!response.ok) {
@@ -252,7 +258,12 @@ const cocokTanggal =
     })
 
     useEffect(() => {
-    fetch("http://localhost:8000/api/gardu-induk")
+    fetch("http://localhost:8000/api/gardu-induk", {
+        headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+    })
         .then((response) => response.json())
         .then((result) => {
             setGarduList(result)
@@ -288,7 +299,8 @@ const cocokTanggal =
                 {
                     method: "PUT",
                     headers: {
-                        "Content-Type": "application/json",
+                        Accept: "application/json",
+                        Authorization: `Bearer ${localStorage.getItem("token")}`,
                     },
                     body: JSON.stringify({
                         arus: Number(arus),
@@ -340,7 +352,8 @@ const cocokTanggal =
                 {
                     method: "POST",
                     headers: {
-                        "Content-Type": "application/json",
+                        Accept: "application/json",
+                        Authorization: `Bearer ${localStorage.getItem("token")}`,
                     },
                     body: JSON.stringify({
                         penyulang_id: penyulangId,
