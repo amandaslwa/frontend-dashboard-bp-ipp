@@ -66,6 +66,47 @@ type Ulp = {
     unit_pelayanan: UnitPelayanan
 }
 
+type FilterState = {
+    selectedUp3: string
+    selectedGardu: string
+    selectedTrafo: string
+    selectedPenyulang: string
+    selectedDate: string
+}
+
+const deriveCascade = (garduList: GarduInduk[], filter: FilterState) => {
+    const garduOptions = filter.selectedUp3
+        ? garduList.filter((gardu) =>
+              gardu.ulp.some(
+                  (ulp) => ulp.unit_pelayanan.nama === filter.selectedUp3
+              )
+          )
+        : []
+
+    const selectedGarduData = garduOptions.find(
+        (gardu) => gardu.id.toString() === filter.selectedGardu
+    )
+
+    const trafoOptions = selectedGarduData
+        ? selectedGarduData.trafo
+        : garduOptions.flatMap((gardu) => gardu.trafo)
+
+    const penyulangOptions = (
+        filter.selectedTrafo
+            ? trafoOptions.filter(
+                  (trafo) => trafo.id.toString() === filter.selectedTrafo
+              )
+            : trafoOptions
+    ).flatMap((trafo) =>
+        trafo.penyulang.map((penyulang) => ({
+            ...penyulang,
+            trafoNama: trafo.nama,
+        }))
+    )
+
+    return { garduOptions, trafoOptions, penyulangOptions }
+}
+
 export default function Tabel() {
     const [data, setData] = useState<Pengukuran[]>([])
     const [garduList, setGarduList] = useState<GarduInduk[]>([])
@@ -121,40 +162,43 @@ useEffect(() => {
     const [addingCell, setAddingCell] = useState<string | null>(null)
 
 
-useEffect(() => {
-    if (!appliedFilter.selectedDate) return
+    useEffect(() => {
+        if (!appliedFilter.selectedDate) return
 
-    const fetchData = async () => {
-        setLoading(true)
+        const fetchData = async () => {
+            setLoading(true)
 
-        try {
-            const response = await fetch(
-              `http://localhost:8000/api/pengukuran?tanggal=${appliedFilter.selectedDate}`,
-              {
-                  headers: {
-                      Accept: "application/json",
-                      Authorization: `Bearer ${localStorage.getItem("token")}`,
-                  },
-              }
-            )
+            try {
+                const params = new URLSearchParams()
+                if (appliedFilter.selectedDate) params.set("tanggal", appliedFilter.selectedDate)
+                if (appliedFilter.selectedUp3) params.set("up3", appliedFilter.selectedUp3)
+                if (appliedFilter.selectedGardu) params.set("gardu_induk_id", appliedFilter.selectedGardu)
+                if (appliedFilter.selectedTrafo) params.set("trafo_id", appliedFilter.selectedTrafo)
+                if (appliedFilter.selectedPenyulang) params.set("penyulang_id", appliedFilter.selectedPenyulang)
 
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`)
+                const response = await fetch(
+                    `http://localhost:8000/api/pengukuran?${params.toString()}`,
+                    {
+                        headers: {
+                            Accept: "application/json",
+                            Authorization: `Bearer ${localStorage.getItem("token")}`,
+                        },
+                    }
+                )
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}`)
+
+                setData(await response.json())
+            } catch (error) {
+                console.error("Gagal mengambil data:", error)
+                setData([])
+            } finally {
+                setLoading(false)
             }
-
-            const result = await response.json()
-
-            setData(result)
-        } catch (error) {
-            console.error("Gagal mengambil data:", error)
-            setData([])
-        } finally {
-            setLoading(false)
         }
-    }
 
-    fetchData()
-}, [appliedFilter])
+        fetchData()
+    }, [appliedFilter])
 
     const up3List = Array.from(
         new Map(
@@ -165,97 +209,28 @@ useEffect(() => {
                 ])
             )
         ).values()
-    )
+  )
 
-const filteredGarduList = appliedFilter.selectedUp3
-    ? garduList.filter((gardu) =>
-        gardu.ulp.some(
-            (ulp) =>
-                ulp.unit_pelayanan.nama ===
-                appliedFilter.selectedUp3
-        )
-    )
-    : []
-
-const selectedGarduData = filteredGarduList.find(
-    (gardu) =>
-        gardu.id.toString() ===
-        appliedFilter.selectedGardu
-)
-
-    const trafoList = selectedGarduData
-        ? selectedGarduData.trafo
-        : filteredGarduList.flatMap(
-            (gardu) => gardu.trafo
-        )
-
-    const displayTrafoList = selectedTrafo
-        ? trafoList.filter(
-            (trafo) =>
-                trafo.id.toString() === selectedTrafo
-        )
-        : trafoList
-
-    const penyulangList = displayTrafoList.flatMap(
-        (trafo) =>
-            trafo.penyulang.map((penyulang) => ({
-                ...penyulang,
-                trafoNama: trafo.nama,
-            }))
-    )
-
-    const filteredDisplayPenyulangList = selectedPenyulang
-        ? penyulangList.filter(
-            (penyulang) =>
-                penyulang.id.toString() === selectedPenyulang
-        )
-        : penyulangList
-
-    const filteredData = data.filter((item) => {
-    const allowedGarduIds = new Set(
-        filteredGarduList.map((gardu) => gardu.id)
-    )
-
-const cocokUp3 =
-    appliedFilter.selectedUp3 === "" ||
-    allowedGarduIds.has(
-        item.penyulang.trafo.gardu_induk.id
-    )
-
-const cocokGardu =
-    appliedFilter.selectedGardu === "" ||
-    item.penyulang.trafo.gardu_induk.id.toString() ===
-        appliedFilter.selectedGardu
-
-const cocokTrafo =
-    appliedFilter.selectedTrafo === "" ||
-    item.penyulang.trafo.id.toString() ===
-        appliedFilter.selectedTrafo
-
-const cocokPenyulang =
-    appliedFilter.selectedPenyulang === "" ||
-    item.penyulang.id.toString() ===
-        appliedFilter.selectedPenyulang
-
-    const tanggal = item.tanggal.slice(0, 10)
-
-const cocokTanggal =
-    appliedFilter.selectedDate === "" ||
-    tanggal === appliedFilter.selectedDate
-
-    return (
-        cocokUp3 &&
-        cocokGardu &&
-        cocokTrafo &&
-        cocokPenyulang &&
-        cocokTanggal
-    )
-    }).sort((a, b) => {
-        const waktuA = `${a.tanggal.slice(0, 10)} ${a.jam}`
-        const waktuB = `${b.tanggal.slice(0, 10)} ${b.jam}`
-
-        return waktuB.localeCompare(waktuA)
+    // Dropdown options: follow what the user is currently picking (draft)
+    const draft = deriveCascade(garduList, {
+        selectedUp3,
+        selectedGardu,
+        selectedTrafo,
+        selectedPenyulang,
+        selectedDate,
     })
+
+    // Table contents: follow only what was applied
+    const applied = deriveCascade(garduList, appliedFilter)
+
+    const appliedPenyulangRows = appliedFilter.selectedPenyulang
+        ? applied.penyulangOptions.filter(
+              (p) => p.id.toString() === appliedFilter.selectedPenyulang
+          )
+        : applied.penyulangOptions
+
+  const filteredData = data
+  console.log(filteredData)
 
     useEffect(() => {
     fetch("http://localhost:8000/api/gardu-induk", {
@@ -991,7 +966,7 @@ const resetFilter = () => {
                                 >
                                     <option value="">Pilih Gardu Induk</option>
 
-                                    {filteredGarduList.map((gardu) => (
+                                    {draft.garduOptions.map((gardu) => (
                                         <option
                                             key={gardu.id}
                                             value={gardu.id}
@@ -1017,7 +992,7 @@ const resetFilter = () => {
                                 >
                                     <option value="">Semua Trafo</option>
 
-                                    {trafoList.map((trafo) => (
+                                    {draft.trafoOptions.map((trafo) => (
                                         <option
                                             key={trafo.id}
                                             value={trafo.id}
@@ -1042,7 +1017,7 @@ const resetFilter = () => {
                                 >
                                     <option value="">Semua Penyulang</option>
 
-                                    {penyulangList.map((penyulang) => (
+                                    {draft.penyulangOptions.map((penyulang) => (
                                         <option
                                             key={penyulang.id}
                                             value={penyulang.id}
@@ -1153,7 +1128,7 @@ const resetFilter = () => {
                             </thead>
 
                             <tbody>
-                                {filteredDisplayPenyulangList.map((penyulang) => (
+                                {appliedPenyulangRows.map((penyulang) => (
                                     <Fragment key={penyulang.id}>
                                         <tr className="bg-gray-100">
                                             <td
