@@ -107,7 +107,7 @@ const deriveCascade = (garduList: GarduInduk[], filter: FilterState) => {
     return { garduOptions, trafoOptions, penyulangOptions }
 }
 
-export default function Tabel() {
+export default function TabelBP() {
     const [data, setData] = useState<Pengukuran[]>([])
     const [garduList, setGarduList] = useState<GarduInduk[]>([])
     const tableScrollRef = useRef<HTMLDivElement>(null)
@@ -702,7 +702,7 @@ const resetFilter = () => {
 
               onClose()
           } catch (error) {
-              console.error("Gagal export CSV:", error)
+              console.error("Gagal export Excel:", error)
               alert(
                   error instanceof Error
                       ? error.message
@@ -731,7 +731,7 @@ const resetFilter = () => {
               >
                   <div className="mb-5 flex items-center justify-between">
                       <h2 className="text-xl font-semibold text-zinc-900">
-                          Export CSV
+                          Export Excel
                       </h2>
 
                       <button
@@ -875,7 +875,7 @@ const resetFilter = () => {
                           disabled={exporting}
                           className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                          {exporting ? "Mengexport..." : "↓ Download CSV"}
+                          {exporting ? "Mengexport..." : "↓ Download Excel"}
                       </button>
                   </div>
               </form>
@@ -914,7 +914,7 @@ const resetFilter = () => {
                 onClick={() => setShowExportModal(true)}
                 className="inline-flex items-center gap-2 px-4 py-2 bg-black text-white rounded-lg text-sm font-medium hover:bg-zinc-800 transition"
             >
-                ↓ Export CSV
+                ↓ Export Excel
             </button>
         </div>
 

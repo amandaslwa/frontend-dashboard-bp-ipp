@@ -30,9 +30,11 @@ export default function SideBar() {
     const [loggingOut, setLoggingOut] = useState(false)
 
     const isBebanPenyulangActive =
-        pathname === "/" || pathname === "/tabel"
+        pathname === "/" || pathname === "/tabel-bp"
     const isIPPActive =
-        pathname === "/dashboardipp" || pathname === "/tabelipp"
+        pathname === "/dashboard-ipp" || pathname === "/tabel-ipp"
+    const isToolsActive =
+        pathname === "/tools-pickup"
 
     // Load the logged-in user's info
     useEffect(() => {
@@ -221,18 +223,18 @@ export default function SideBar() {
                     </Link>
 
                     <Link
-                        href="/tabel"
+                        href="/tabel-bp"
                         className={`
                             relative block w-full p-5
                             transition-colors duration-200
                             ${
-                                pathname === "/tabel"
+                                pathname === "/tabel-bp"
                                     ? "bg-sky-700"
                                     : "bg-sky-700 hover:bg-sky-600"
                             }
                         `}
                     >
-                        {pathname === "/tabel" && (
+                        {pathname === "/tabel-bp" && (
                             <span className="absolute left-0 top-0 h-full w-1 bg-white" />
                         )}
 
@@ -273,40 +275,91 @@ export default function SideBar() {
                     `}
                 >
                     <Link
-                        href="/dashboardipp"
+                        href="/dashboard-ipp"
                         className={`
                             relative block w-full p-5
                             transition-colors duration-200
                             ${
-                                pathname === "/dashboardipp"
+                                pathname === "/dashboard-ipp"
                                     ? "bg-sky-700"
                                     : "bg-sky-700 hover:bg-sky-600"
                             }
                         `}
                     >
-                        {pathname === "/dashboardipp" && (
+                        {pathname === "/dashboard-ipp" && (
                             <span className="absolute left-0 top-0 h-full w-1 bg-white" />
                         )}
                         Dashboard
                     </Link>
 
                     <Link
-                        href="/tabelipp"
+                        href="/tabel-ipp"
                         className={`
                             relative block w-full p-5
                             transition-colors duration-200
                             ${
-                                pathname === "/tabelipp"
+                                pathname === "/tabel-ipp"
                                     ? "bg-sky-700"
                                     : "bg-sky-700 hover:bg-sky-600"
                             }
                         `}
                     >
-                        {pathname === "/tabelipp" && (
+                        {pathname === "/tabel-ipp" && (
                             <span className="absolute left-0 top-0 h-full w-1 bg-white" />
                         )}
 
                         Tabel
+                    </Link>
+                </div>
+            </div>
+            
+            <div className="group w-full">
+                <div
+                    className={`
+                        w-full p-10 text-center cursor-pointer
+                        transition-colors duration-200
+                        ${
+                            isToolsActive
+                                ? "bg-sky-800"
+                                : "hover:bg-sky-700"
+                        }
+                    `}
+                >
+                    Tools
+            </div>
+
+                <div
+                    className={`
+                        w-full overflow-hidden text-left text-sm
+                        transition-all duration-300 ease-out
+                        ${
+                            isToolsActive
+                                ? "max-h-40 opacity-100 translate-y-0"
+                                : `
+                                    max-h-0 opacity-0 -translate-y-2
+                                    group-hover:max-h-40
+                                    group-hover:opacity-100
+                                    group-hover:translate-y-0
+                                `
+                        }
+                    `}
+                >
+                    <Link
+                        href="/tools-pickup"
+                        className={`
+                            relative block w-full p-5
+                            transition-colors duration-200
+                            ${
+                                pathname === "/tools-pickup"
+                                    ? "bg-sky-700"
+                                    : "bg-sky-700 hover:bg-sky-600"
+                            }
+                        `}
+                    >
+                        {pathname === "/tools-pickup" && (
+                            <span className="absolute left-0 top-0 h-full w-1 bg-white" />
+                        )}
+                        Pickup
                     </Link>
                 </div>
             </div>

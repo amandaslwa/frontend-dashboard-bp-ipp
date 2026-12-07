@@ -1570,10 +1570,10 @@ useEffect(() => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                     <div className="bg-white border border-zinc-200 rounded-xl p-5">
                         <h3 className="text-lg font-semibold text-zinc-900 mb-4">
-                            Gardu Induk
+                            Gardu Induk Teratas
                         </h3>
 
-                        <div className="overflow-x-auto max-h-[600px] overflow-y-auto rounded-lg border border-zinc-200">
+                        <div className="overflow-x-auto overflow-y-auto rounded-lg border border-zinc-200">
                             <table className="w-full">
                                 <thead>
                                     <tr className="bg-zinc-100">
@@ -1645,7 +1645,7 @@ useEffect(() => {
                     <div className="grid grid-cols-1 gap-4">
                         <div className="bg-white border border-zinc-200 rounded-xl p-5">
                             <h3 className="text-lg font-semibold text-zinc-900 mb-4">
-                                Jumlah Kapasitas TD GI (MVA)
+                                Jumlah Kapasitas Trafo (MVA)
                             </h3>
 
                             <div className="h-[400px]">
@@ -1741,84 +1741,9 @@ useEffect(() => {
                         </div>
                     </div>
 
-
-                    <div className="md:col-span-2 bg-white border border-zinc-200 rounded-xl p-5">
-                        <h3 className="text-lg font-semibold text-zinc-900 mb-4">
-                            Penyulang
-                        </h3>
-
-                        <div className="overflow-x-auto max-h-[600px] overflow-y-auto rounded-lg border border-zinc-200">
-                            <table className="w-full min-w-[850px]">
-                                <thead>
-                                    <tr className="bg-zinc-100">
-                                        <th className="text-left px-4 py-3 text-sm font-semibold text-zinc-700">
-                                            Penyulang
-                                        </th>
-
-                                        <th className="text-left px-4 py-3 text-sm font-semibold text-zinc-700">
-                                            Gardu Induk
-                                        </th>
-
-                                        <th className="text-left px-4 py-3 text-sm font-semibold text-zinc-700">
-                                            Trafo
-                                        </th>
-
-                                        <th className="text-right px-4 py-3 text-sm font-semibold text-zinc-700">
-                                            BP Siang (A)
-                                        </th>
-
-                                        <th className="text-right px-4 py-3 text-sm font-semibold text-zinc-700">
-                                            BP Malam (A)
-                                        </th>
-                                    </tr>
-                                </thead>
-
-                                <tbody>
-                                    {allPenyulang.length === 0 ? (
-                                        <tr>
-                                            <td
-                                                colSpan={5}
-                                                className="px-4 py-8 text-center text-sm text-zinc-500"
-                                            >
-                                                Tidak ada data penyulang
-                                            </td>
-                                        </tr>
-                                    ) : (
-                                        allPenyulang.map((item, index) => (
-                                            <tr
-                                                key={`${item.penyulang_id}-${index}`}
-                                                className="border-t border-zinc-200"
-                                            >
-                                                <td className="px-4 py-3 text-sm text-zinc-700">
-                                                    {item.nama}
-                                                </td>
-
-                                                <td className="px-4 py-3 text-sm text-zinc-700">
-                                                    {item.gardu_induk_nama}
-                                                </td>
-
-                                                <td className="px-4 py-3 text-sm text-zinc-700">
-                                                    {item.trafo_nama}
-                                                </td>
-
-                                                <td className="px-4 py-3 text-sm text-right text-zinc-700">
-                                                    {Number(item.bebanSiang).toFixed(2)}
-                                                </td>
-
-                                                <td className="px-4 py-3 text-sm text-right text-zinc-700">
-                                                    {Number(item.bebanMalam).toFixed(2)}
-                                                </td>
-                                            </tr>
-                                        ))
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
                 <div className="bg-white border border-zinc-200 rounded-xl p-5 mt-4">
                     <h3 className="text-lg font-semibold text-zinc-900 mb-4">
-                        UP3
+                        Ringkasan UP3
                     </h3>
 
                     <div className="overflow-x-auto rounded-lg border border-zinc-200">
@@ -1881,7 +1806,7 @@ useEffect(() => {
 
                 <div className="bg-white border border-zinc-200 rounded-xl p-5 mt-4">
                     <h3 className="text-lg font-semibold text-zinc-900 mb-4">
-                        ULP
+                        ULP Teratas
                     </h3>
 
                     <div className="overflow-x-auto max-h-[600px] overflow-y-auto rounded-lg border border-zinc-200">
@@ -1940,6 +1865,81 @@ useEffect(() => {
 
                                             <td className="px-4 py-3 text-sm text-right text-zinc-700">
                                                 {Number(item.arusMalam).toFixed(2)}
+                                            </td>
+
+                                            <td className="px-4 py-3 text-sm text-right text-zinc-700">
+                                                {Number(item.bebanMalam).toFixed(2)}
+                                            </td>
+                                        </tr>
+                                    ))
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                
+                <div className="md:col-span-2 bg-white border border-zinc-200 rounded-xl p-5 mt-4">
+                    <h3 className="text-lg font-semibold text-zinc-900 mb-4">
+                        Penyulang Teratas
+                    </h3>
+
+                    <div className="overflow-x-auto max-h-[600px] overflow-y-auto rounded-lg border border-zinc-200">
+                        <table className="w-full min-w-[850px]">
+                            <thead>
+                                <tr className="bg-zinc-100">
+                                    <th className="text-left px-4 py-3 text-sm font-semibold text-zinc-700">
+                                        Penyulang
+                                    </th>
+
+                                    <th className="text-left px-4 py-3 text-sm font-semibold text-zinc-700">
+                                        Gardu Induk
+                                    </th>
+
+                                    <th className="text-left px-4 py-3 text-sm font-semibold text-zinc-700">
+                                        Trafo
+                                    </th>
+
+                                    <th className="text-right px-4 py-3 text-sm font-semibold text-zinc-700">
+                                        BP Siang (A)
+                                    </th>
+
+                                    <th className="text-right px-4 py-3 text-sm font-semibold text-zinc-700">
+                                        BP Malam (A)
+                                    </th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {allPenyulang.length === 0 ? (
+                                    <tr>
+                                        <td
+                                            colSpan={5}
+                                            className="px-4 py-8 text-center text-sm text-zinc-500"
+                                        >
+                                            Tidak ada data penyulang
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    allPenyulang.map((item, index) => (
+                                        <tr
+                                            key={`${item.penyulang_id}-${index}`}
+                                            className="border-t border-zinc-200"
+                                        >
+                                            <td className="px-4 py-3 text-sm text-zinc-700">
+                                                {item.nama}
+                                            </td>
+
+                                            <td className="px-4 py-3 text-sm text-zinc-700">
+                                                {item.gardu_induk_nama}
+                                            </td>
+
+                                            <td className="px-4 py-3 text-sm text-zinc-700">
+                                                {item.trafo_nama}
+                                            </td>
+
+                                            <td className="px-4 py-3 text-sm text-right text-zinc-700">
+                                                {Number(item.bebanSiang).toFixed(2)}
                                             </td>
 
                                             <td className="px-4 py-3 text-sm text-right text-zinc-700">
