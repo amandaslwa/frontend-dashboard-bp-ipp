@@ -141,7 +141,7 @@ function ChangePasswordForm() {
         return (
             <div
                 role="status"
-                className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm"
+                className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm text-zinc-950"
             >
                 <p className="text-sm text-zinc-700">
                     Password berhasil diubah. Silakan masuk dengan password

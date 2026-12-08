@@ -73,7 +73,7 @@ export default function LoginPage() {
     }
 
     return (
-        <div className="font-sans flex min-h-screen w-full items-center justify-center bg-zinc-50 p-6">
+        <div className="font-sans flex min-h-screen w-full items-center justify-center bg-zinc-50 p-6 text-zinc-950">
             <div className="w-full max-w-md">
                 <div className="mb-6">
                     <h1 className="text-4xl font-bold text-zinc-900">

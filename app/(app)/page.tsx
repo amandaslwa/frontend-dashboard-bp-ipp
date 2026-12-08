@@ -871,7 +871,7 @@ useEffect(() => {
     }
 
     return (
-        <div className="font-sans p-10 bg-zinc-50 min-h-screen w-full">
+        <div className="font-sans p-10 bg-zinc-50 min-h-screen w-full text-zinc-950">
             <div className="flex flex-col">
                 <h1 className="text-4xl font-bold">
                     Dashboard Beban Penyulang
