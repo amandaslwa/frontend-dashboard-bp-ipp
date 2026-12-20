@@ -33,6 +33,7 @@ export default function SideBar() {
         pathname === "/" || pathname === "/tabel"
     const isIPPActive =
         pathname === "/dashboardipp" || pathname === "/tabelipp"
+    const isImportActive = pathname === "/import"
 
     // Load the logged-in user's info
     useEffect(() => {
@@ -309,7 +310,20 @@ export default function SideBar() {
                         Tabel
                     </Link>
                 </div>
-            </div>
+        </div>
+        <Link
+            href="/import"
+            className={`
+                relative block w-full p-10 text-center
+                transition-colors duration-200
+                ${isImportActive ? "bg-sky-700" : "hover:bg-sky-700"}
+            `}
+        >
+            {isImportActive && (
+                <span className="absolute left-0 top-0 h-full w-1 bg-white" />
+            )}
+            Import Data
+        </Link>
         </div>
     )
 }
